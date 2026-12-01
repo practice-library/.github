@@ -13,7 +13,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@, E16 source: paper PUBFRONT-REL-1 v1a section 2(a)
+      - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@, E16 source: upstream release tag
         with:
           persist-credentials: false
       - name: Build the release archive from the tag
@@ -21,7 +21,7 @@ jobs:
           mkdir dist
           git archive --format=tar.gz --prefix="${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}/" -o "dist/${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}.tar.gz" "${GITHUB_REF_NAME}"
       - id: attest
-        uses: @@actions.attestBuildProvenance.repo@@@@@actions.attestBuildProvenance.sha@@ # @@actions.attestBuildProvenance.version@@
+        uses: @@actions.attestBuildProvenance.repo@@@@@actions.attestBuildProvenance.sha@@ # @@actions.attestBuildProvenance.version@@, E16 source: upstream release tag
         with:
           subject-path: dist/*.tar.gz
       - name: Create the release with the archive and its provenance bundle

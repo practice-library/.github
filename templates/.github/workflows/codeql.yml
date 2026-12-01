@@ -13,10 +13,10 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@, E16 source: paper PUBFRONT-REL-1 v1a section 2(a)
+      - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@, E16 source: upstream release tag
         with:
           persist-credentials: false
-      - uses: @@actions.codeql.repo@@/init@@@actions.codeql.sha@@ # @@actions.codeql.version@@
+      - uses: @@actions.codeql.repo@@/init@@@actions.codeql.sha@@ # @@actions.codeql.version@@, E16 source: upstream release tag
         with:
           languages: actions
-      - uses: @@actions.codeql.repo@@/analyze@@@actions.codeql.sha@@ # @@actions.codeql.version@@
+      - uses: @@actions.codeql.repo@@/analyze@@@actions.codeql.sha@@ # @@actions.codeql.version@@, E16 source: upstream release tag
