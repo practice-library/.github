@@ -146,6 +146,16 @@
       "repo": "actions/download-artifact",
       "version": "v4.3.0",
       "sha": "d3f86a106a0bac45b974a628896c90dbdf5c8093"
+    },
+    "codeql": {
+      "repo": "github/codeql-action",
+      "version": "v4.39.5",
+      "sha": "915412ff23e8b7659517e607487dbeae018f2934"
+    },
+    "attestBuildProvenance": {
+      "repo": "actions/attest-build-provenance",
+      "version": "v4.2.2",
+      "sha": "4d101475d8b20a2381f78447822ac1eab6504dd8"
     }
   },
   "tools": {
