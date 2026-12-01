@@ -3,6 +3,7 @@
 Usage: practice-ci check-steps <file>...
 Also the extraction the step tests and the mutation runner use (run_blocks).
 """
+
 import re
 import subprocess
 

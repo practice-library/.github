@@ -17,6 +17,7 @@ facts unreadable, and the step then exits 1.
 
 Exit status: 0 on success, 1 when the step failed (a warning or error annotation says why), 2 on bad arguments.
 """
+
 from concurrent.futures import ThreadPoolExecutor
 import argparse
 import collections
@@ -79,14 +80,21 @@ def call(plugin, operation, request, caps):
     output = bytearray()
     deadline = time.monotonic() + caps["timeSeconds"]
     try:
-        with subprocess.Popen(
-            [plugin, operation], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        ) as process, selectors.DefaultSelector() as selector:
+        with (
+            subprocess.Popen(
+                [plugin, operation],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            ) as process,
+            selectors.DefaultSelector() as selector,
+        ):
             try:
                 for stream in (process.stdin, process.stdout, process.stderr):
                     os.set_blocking(stream.fileno(), False)
-                    selector.register(stream, selectors.EVENT_WRITE if stream is process.stdin else selectors.EVENT_READ)
+                    selector.register(
+                        stream, selectors.EVENT_WRITE if stream is process.stdin else selectors.EVENT_READ
+                    )
                 while selector.get_map():
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
@@ -95,7 +103,7 @@ def call(plugin, operation, request, caps):
                         stream = key.fileobj
                         if stream is process.stdin:
                             try:
-                                written = os.write(stream.fileno(), payload[:select.PIPE_BUF])
+                                written = os.write(stream.fileno(), payload[: select.PIPE_BUF])
                                 payload = payload[written:]
                             except BrokenPipeError:
                                 payload = payload[:0]
@@ -116,7 +124,11 @@ def call(plugin, operation, request, caps):
                         else:
                             output.extend(chunk)
                             if len(output) > caps["outputBytes"]:
-                                return Call(None, None, f"{operation} wrote more than the output cap of {caps['outputBytes']} bytes")
+                                return Call(
+                                    None,
+                                    None,
+                                    f"{operation} wrote more than the output cap of {caps['outputBytes']} bytes",
+                                )
                 process.wait(timeout=max(0, deadline - time.monotonic()))
             finally:
                 # Reap on every path, including overflow and timeout; never drain
@@ -327,7 +339,9 @@ def _step_plan(args, caps):
 
 
 def _step_unit(args, caps, sleep, clock):
-    outcome = run_unit(args.plugin, _read_json(args.plan), args.unit, caps, args.retry_attempts, args.retry_wait_seconds, sleep, clock)
+    outcome = run_unit(
+        args.plugin, _read_json(args.plan), args.unit, caps, args.retry_attempts, args.retry_wait_seconds, sleep, clock
+    )
     if outcome["state"] == "fatal":
         print(f"::warning::unit {args.unit}: {outcome['reason']}; no partial, so merge reports its facts unreadable")
         return EXIT_FAILED
@@ -352,20 +366,22 @@ def _step_merge(args, caps):
 
 def _step_run(args, caps, sleep, clock):
     data, ids, width = plan(args.plugin, _read_json(args.plan_input), caps, args.max_parallel)
+
     def execute(unit_id):
-        return run_unit(args.plugin, data, unit_id, caps, args.retry_attempts,
-                        args.retry_wait_seconds, sleep, clock)
+        return run_unit(args.plugin, data, unit_id, caps, args.retry_attempts, args.retry_wait_seconds, sleep, clock)
+
     partials = []
     fatal = []
     with ThreadPoolExecutor(max_workers=width) as pool:
         for unit_id, outcome in zip(ids, pool.map(execute, ids)):
             if outcome["state"] == "fatal":
                 fatal.append(unit_id)
-                print(f"::warning::unit {unit_id}: {outcome['reason']}; no partial, so merge reports its facts unreadable")
+                print(
+                    f"::warning::unit {unit_id}: {outcome['reason']}; no partial, so merge reports its facts unreadable"
+                )
             else:
                 partials.append(outcome["partial"])
-    report = _must_succeed(args.plugin, _policy("operations", "merge"),
-                           {"plan": data, "partials": partials}, caps)
+    report = _must_succeed(args.plugin, _policy("operations", "merge"), {"plan": data, "partials": partials}, caps)
     _write_json(args.out, report)
     _output("report", report)
     # The report is complete either way; a fatal unit still fails the step, as the unit step did.

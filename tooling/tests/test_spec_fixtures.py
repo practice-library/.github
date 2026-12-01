@@ -1,6 +1,7 @@
 """The spec fixtures, checked without the pinned validator binary (CI runs that; this runs the same
 contract through the stdlib evaluator in minischema): examples pass, every counter-example fails for its
 named reason (#39), and every guard mutant turns a fixture red (#63, #65)."""
+
 import glob
 import json
 import os
@@ -39,8 +40,10 @@ class SpecFixtures(unittest.TestCase):
         for name in SPECS:
             v = Validator(_load(_spec(name, "schema.json")))
             table = reasons.load_reasons(_spec(name, "reasons.json"))
-            files = {"counter-examples/" + os.path.basename(f): f
-                     for f in glob.glob(_spec(name, "counter-examples", "*.json"))}
+            files = {
+                "counter-examples/" + os.path.basename(f): f
+                for f in glob.glob(_spec(name, "counter-examples", "*.json"))
+            }
             self.assertEqual(reasons.check(table, files, lambda p: v.errors(_load(p))), [], name)
 
     def test_every_guard_mutant_is_caught(self):
@@ -54,11 +57,22 @@ class SpecFixtures(unittest.TestCase):
         if status is not None:
             rec["httpStatus"] = status
         return Validator(_load(_spec("refresh-report", "schema.json"))).errors(
-            {"schemaVersion": 1, "graph": "vendors/example", "commit": "0" * 40,
-             "run": {"id": 1, "url": "https://github.com/practice-library/graphs/actions/runs/1",
-                     "startedAt": "2026-10-31T12:00:00Z", "finishedAt": "2026-10-31T12:03:00Z"},
-             "requests": 1, "robots": [rec], "results": [],
-             "aborted": {"reason": "x"}})
+            {
+                "schemaVersion": 1,
+                "graph": "vendors/example",
+                "commit": "0" * 40,
+                "run": {
+                    "id": 1,
+                    "url": "https://github.com/practice-library/graphs/actions/runs/1",
+                    "startedAt": "2026-10-31T12:00:00Z",
+                    "finishedAt": "2026-10-31T12:03:00Z",
+                },
+                "requests": 1,
+                "robots": [rec],
+                "results": [],
+                "aborted": {"reason": "x"},
+            }
+        )
 
     def test_every_5xx_is_unreachable_and_never_allowed(self):
         for status in (500, 503, 599):
@@ -71,7 +85,9 @@ class SpecFixtures(unittest.TestCase):
         table = {"allowed": (200, 299), "disallowed": (200, 299), "absent": (400, 499)}
         for verdict, (lo, hi) in table.items():
             self.assertEqual(self._robots(lo, verdict), [], verdict)
-            self.assertEqual(self._robots(hi, verdict) if verdict != "absent" else self._robots(hi, verdict), [], verdict)
+            self.assertEqual(
+                self._robots(hi, verdict) if verdict != "absent" else self._robots(hi, verdict), [], verdict
+            )
             self.assertNotEqual(self._robots(lo - 1, verdict), [], verdict)
             self.assertNotEqual(self._robots(hi + 1, verdict), [], verdict)
         for status in (429, 500, 599):

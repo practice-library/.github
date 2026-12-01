@@ -13,6 +13,7 @@ edit does not count), or a commit message holds the marker line.
              ++ counts), minus lines the same change removes (so a moved line counts nothing), with
              whitespace changes ignored.
 """
+
 import json
 import re
 from collections import Counter
@@ -23,26 +24,38 @@ _TRAILING_SPACE = " \t\r\f\v"
 
 
 def changelog_added(mb, head, changelog):
-    out = go.git("--literal-pathspecs", "diff", "-w", "--ignore-blank-lines", "--no-ext-diff", "--no-textconv",
-                 "--text", "--no-color", "--unified=0", mb, head, "--", changelog)
+    out = go.git(
+        "--literal-pathspecs",
+        "diff",
+        "-w",
+        "--ignore-blank-lines",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--text",
+        "--no-color",
+        "--unified=0",
+        mb,
+        head,
+        "--",
+        changelog,
+    )
     lines = out.split(b"\n")
-    first = next((i for i, l in enumerate(lines) if l.startswith(b"@@")), None)
+    first = next((i for i, x in enumerate(lines) if x.startswith(b"@@")), None)
     if first is None:
         return 0
-    added = [l[1:] for l in lines[first:] if l.startswith(b"+")]
-    removed = Counter(l[1:] for l in lines[first:] if l.startswith(b"-"))
+    added = [x[1:] for x in lines[first:] if x.startswith(b"+")]
+    removed = Counter(x[1:] for x in lines[first:] if x.startswith(b"-"))
     kept = 0
-    for l in added:
-        if removed[l] > 0:
-            removed[l] -= 1
+    for x in added:
+        if removed[x] > 0:
+            removed[x] -= 1
         else:
             kept += 1
     return kept
 
 
 def _watched(changed, watch):
-    return sorted({f for f in changed
-                   if any(f.startswith(p) if p.endswith("/") else f == p for p in watch)})
+    return sorted({f for f in changed if any(f.startswith(p) if p.endswith("/") else f == p for p in watch)})
 
 
 def _json_list(text):
@@ -82,11 +95,14 @@ def run(env):
         if "MESSAGES" in env:
             lines = env["MESSAGES"].split("\n")
         else:
-            lines = [l for c in go.read_commits(mb, head) for l in c.message_lines()]
+            lines = [x for c in go.read_commits(mb, head) for x in c.message_lines()]
         marker = env["MARKER"]
-        if any(l.rstrip(_TRAILING_SPACE) == marker for l in lines):
+        if any(x.rstrip(_TRAILING_SPACE) == marker for x in lines):
             return "ok a commit message says: " + marker
-        return ('missing %s changed, but neither %s nor a "%s" line in a commit message'
-                % (json.dumps(touched, separators=(",", ":"), ensure_ascii=False), changelog, marker))
+        return 'missing %s changed, but neither %s nor a "%s" line in a commit message' % (
+            json.dumps(touched, separators=(",", ":"), ensure_ascii=False),
+            changelog,
+            marker,
+        )
     except go.GitError:
         return "invalid the change could not be read"

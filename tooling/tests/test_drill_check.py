@@ -1,4 +1,5 @@
 """tooling/practice_ci/drill_check.py against spec/drill-report/ (#36)."""
+
 import contextlib
 import copy
 import glob

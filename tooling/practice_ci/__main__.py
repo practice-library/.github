@@ -5,6 +5,7 @@ run(args) -> result.Result. The result is printed as one JSON line and sets the 
 The guards of cli.GUARDS (denylist, removed-paths, release-note, size) are the exception: each prints
 the one plain line the workflow step reads, with its inputs in the environment.
 """
+
 import importlib
 import os
 import re

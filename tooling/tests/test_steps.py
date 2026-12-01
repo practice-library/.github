@@ -1,4 +1,5 @@
 """The shell inside workflow steps, run for real: the self-checkout fragment and the guard's range step."""
+
 import os
 import re
 import subprocess
@@ -33,7 +34,11 @@ def bash(script, env=None, cwd=None):
 def git(cwd, *args):
     done = subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args],
-        cwd=cwd, capture_output=True, text=True, check=True)
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     return done.stdout.strip()
 
 
@@ -49,10 +54,23 @@ class SelfCheckoutFragmentTest(unittest.TestCase):
             ok = bash(script, {"WORKFLOW_REPOSITORY": "o/r", "WORKFLOW_SHA": SHA, "GITHUB_OUTPUT": out})
             self.assertEqual(ok.returncode, 0, ok.stderr)
             self.assertEqual(read(out), "sha=%s\n" % SHA)
-            for repo, sha in (("", SHA), ("o/r", ""), ("o/r", SHA[:39]), ("o/r", SHA + "0"), ("o/r", SHA.upper()), ("o/r", "main"), ("o/r", SHA[:39] + "\n")):
+            for repo, sha in (
+                ("", SHA),
+                ("o/r", ""),
+                ("o/r", SHA[:39]),
+                ("o/r", SHA + "0"),
+                ("o/r", SHA.upper()),
+                ("o/r", "main"),
+                ("o/r", SHA[:39] + "\n"),
+            ):
                 with self.subTest(repo=repo, sha=sha):
                     open(out, "w").close()
-                    self.assertNotEqual(bash(script, {"WORKFLOW_REPOSITORY": repo, "WORKFLOW_SHA": sha, "GITHUB_OUTPUT": out}).returncode, 0)
+                    self.assertNotEqual(
+                        bash(
+                            script, {"WORKFLOW_REPOSITORY": repo, "WORKFLOW_SHA": sha, "GITHUB_OUTPUT": out}
+                        ).returncode,
+                        0,
+                    )
                     self.assertEqual(read(out), "", "a refused commit must not be published")
 
     def test_head_of_the_checkout_must_be_the_workflow_sha(self):
@@ -140,8 +158,16 @@ class GuardRangeStepTest(unittest.TestCase):
         self.out = os.path.join(self.tmp.name, "out")
 
     def step(self, **env):
-        base = {"GUARD": "denylist", "GUARDS": '["denylist","size"]', "EVENT": "pull_request", "PR_BASE": "", "PR_HEAD": "",
-                "PUSH_BEFORE": "", "PUSH_AFTER": "", "GITHUB_OUTPUT": self.out}
+        base = {
+            "GUARD": "denylist",
+            "GUARDS": '["denylist","size"]',
+            "EVENT": "pull_request",
+            "PR_BASE": "",
+            "PR_HEAD": "",
+            "PUSH_BEFORE": "",
+            "PUSH_AFTER": "",
+            "GITHUB_OUTPUT": self.out,
+        }
         done = bash(self.script, {**base, **env}, cwd=self.repo)
         outputs = {}
         if os.path.exists(self.out):

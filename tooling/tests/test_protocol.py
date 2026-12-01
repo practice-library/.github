@@ -79,8 +79,7 @@ class Unsafe(unittest.TestCase):
                 self.assertTrue(protocol.extract(body(block)).startswith("invalid "), name)
 
     def test_deep_decoded_json_is_scanned_without_recursion(self):
-        for leaf, expected in (("0", "ok "), ('"\\u200b"', "invalid "),
-                               ('{"\\u200b":0}', "invalid ")):
+        for leaf, expected in (("0", "ok "), ('"\\u200b"', "invalid "), ('{"\\u200b":0}', "invalid ")):
             with self.subTest(leaf=leaf):
                 block = '{"a":' + '[' * 500 + leaf + ']' * 500 + '}'
                 self.assertTrue(protocol.extract(body(block)).startswith(expected))
@@ -111,6 +110,7 @@ class Timestamps(unittest.TestCase):
         with open(os.path.join(ROOT, "templates", "spec", "protocol", "message.schema.json"), encoding="utf-8") as f:
             schema = json.load(f)
         import re
+
         cls.time = re.compile(schema["properties"]["time"]["pattern"])
         cls.expires = re.compile(schema["properties"]["data"]["properties"]["expires"]["pattern"])
 
@@ -120,9 +120,19 @@ class Timestamps(unittest.TestCase):
                 self.assertTrue(self.time.search(stamp) and self.expires.search(stamp))
 
     def test_calendar_invalid(self):
-        for stamp in ("2026-02-31T12:00:00Z", "2026-02-29T12:00:00Z", "1900-02-29T12:00:00Z", "2026-04-31T12:00:00Z",
-                      "2026-13-01T12:00:00Z", "2026-00-10T12:00:00Z", "2026-01-00T12:00:00Z",
-                      "2026-10-31T25:00:00Z", "2026-10-31T24:00:00Z", "2026-10-31T12:60:00Z", "2026-10-31T12:00:60Z"):
+        for stamp in (
+            "2026-02-31T12:00:00Z",
+            "2026-02-29T12:00:00Z",
+            "1900-02-29T12:00:00Z",
+            "2026-04-31T12:00:00Z",
+            "2026-13-01T12:00:00Z",
+            "2026-00-10T12:00:00Z",
+            "2026-01-00T12:00:00Z",
+            "2026-10-31T25:00:00Z",
+            "2026-10-31T24:00:00Z",
+            "2026-10-31T12:60:00Z",
+            "2026-10-31T12:00:60Z",
+        ):
             with self.subTest(stamp):
                 self.assertFalse(self.time.search(stamp), stamp)
                 self.assertFalse(self.expires.search(stamp), stamp)
@@ -147,7 +157,10 @@ class Trust(unittest.TestCase):
         return protocol.decide(action, actor, self.AUTHOR, protocol.digest(text), protocol.parse_verdict(comments))
 
     def verdict_comment(self, status, text, run_id=1):
-        return {"user": {"login": config.get("protocol", "verdictAuthor")}, "body": protocol.render_verdict(status, protocol.digest(text), run_id, protocol.digest(text))}
+        return {
+            "user": {"login": config.get("protocol", "verdictAuthor")},
+            "body": protocol.render_verdict(status, protocol.digest(text), run_id, protocol.digest(text)),
+        }
 
     def test_create_foreign_edit_trusted_relabel_is_invalid(self):
         original, tampered = b"original body", b"tampered body"
@@ -206,7 +219,10 @@ class Trust(unittest.TestCase):
         self.assertEqual(what, protocol.JUDGE)
 
     def test_forged_verdict_by_another_login_is_ignored(self):
-        forged = {"user": {"login": self.OTHER}, "body": protocol.render_verdict(protocol.ACCEPTED, protocol.digest(b"x"), 1, protocol.digest(b"x"))}
+        forged = {
+            "user": {"login": self.OTHER},
+            "body": protocol.render_verdict(protocol.ACCEPTED, protocol.digest(b"x"), 1, protocol.digest(b"x")),
+        }
         self.assertIsNone(protocol.parse_verdict([forged]))
 
     def test_latest_verdict_wins(self):
@@ -216,9 +232,13 @@ class Trust(unittest.TestCase):
 
 class DurableRevision(unittest.TestCase):
     def issue(self, text="A", revision=None, editor="author"):
-        return dict(body=text, createdAt="created", lastEditedAt="edited" if revision else None,
-                    author=dict(login="author"), userContentEdits=dict(nodes=[
-                        dict(id=revision, editor=dict(login=editor))] if revision else []))
+        return dict(
+            body=text,
+            createdAt="created",
+            lastEditedAt="edited" if revision else None,
+            author=dict(login="author"),
+            userContentEdits=dict(nodes=[dict(id=revision, editor=dict(login=editor))] if revision else []),
+        )
 
     def test_skipped_foreign_edits_and_reordered_taint_cannot_accept_restored_body(self):
         accepted = protocol.snapshot_revision(self.issue())
@@ -229,8 +249,12 @@ class DurableRevision(unittest.TestCase):
         relabel = protocol.snapshot_revision(restored)
         self.assertNotEqual(accepted[0], relabel[0])
         self.assertEqual(relabel[1:3], (protocol.KEEP_INVALID, protocol.TAINTED))
-        comments = [dict(user=dict(login=config.get("protocol", "verdictAuthor")),
-                         body=protocol.render_verdict(relabel[2], relabel[0], 4, protocol.digest(b"A")))]
+        comments = [
+            dict(
+                user=dict(login=config.get("protocol", "verdictAuthor")),
+                body=protocol.render_verdict(relabel[2], relabel[0], 4, protocol.digest(b"A")),
+            )
+        ]
         # An older taint run is refused, but the relabel already recorded taint.
         self.assertFalse(protocol.can_record(2, comments))
         self.assertEqual(protocol.snapshot_revision(restored)[1], protocol.KEEP_INVALID)
@@ -265,6 +289,7 @@ class Fragment(unittest.TestCase):
     def run_main(self, body_path):
         import subprocess
         import tempfile
+
         with open(os.path.join(ROOT, "templates", "fragments", "message-extract.sh"), encoding="utf-8") as f:
             text = f.read().replace("@@protocol.toolingDir@@", config.get("protocol", "toolingDir"))
         with tempfile.TemporaryDirectory() as tmp:
@@ -273,8 +298,14 @@ class Fragment(unittest.TestCase):
                 f.write(text)
             env = dict(os.environ, BODY_FILE=body_path)
             env.pop("PRACTICE_CI_TOOLING", None)
-            done = subprocess.run(["bash", "-c", 'source "$1"; main', "bash", lib], cwd=ROOT, env=env,
-                                  capture_output=True, text=True, check=True)
+            done = subprocess.run(
+                ["bash", "-c", 'source "$1"; main', "bash", lib],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
         return done.stdout.strip()
 
     def test_every_unit_case_through_the_fragment(self):
@@ -297,25 +328,39 @@ class WorkflowSequence(unittest.TestCase):
 
     def cli(self, *args):
         import subprocess
-        code = ("import sys; sys.path.insert(0, sys.argv[1]); from practice_ci import protocol; "
-                "sys.exit(protocol.main(sys.argv[2:]))")
-        return subprocess.run([sys.executable, "-I", "-c", code, os.path.join(ROOT, "tooling"), *args],
-                              capture_output=True, text=True, check=True).stdout.strip()
+
+        code = (
+            "import sys; sys.path.insert(0, sys.argv[1]); from practice_ci import protocol; "
+            "sys.exit(protocol.main(sys.argv[2:]))"
+        )
+        return subprocess.run(
+            [sys.executable, "-I", "-c", code, os.path.join(ROOT, "tooling"), *args],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
 
     def test_workflow_blocks_delayed_open_after_newer_taint(self):
         import subprocess
         import tempfile
+
         with open(os.path.join(ROOT, "templates", ".github", "workflows", "message-check.yml")) as f:
             workflow = f.read()
         self.assertIn("group: message-check-${{ github.repository }}-${{ github.event.issue.number }}", workflow)
         self.assertIn("cancel-in-progress: false", workflow)
-        self.assertIn('protocol verdict "$status" "$DIGEST" "$RUN_ID" "$(protocol digest "$RUNNER_TEMP/body.md")"', workflow)
+        self.assertIn(
+            'protocol verdict "$status" "$DIGEST" "$RUN_ID" "$(protocol digest "$RUNNER_TEMP/body.md")"', workflow
+        )
         start = workflow.index('          if [ "$(protocol can-record')
         end = workflow.index('          existing=', start)
         guard = workflow[start:end]
         with tempfile.TemporaryDirectory() as tmp:
-            comments = [{"user": {"login": config.get("protocol", "verdictAuthor")},
-                         "body": protocol.render_verdict(protocol.TAINTED, protocol.digest(b"A"), 3, protocol.digest(b"A"))}]
+            comments = [
+                {
+                    "user": {"login": config.get("protocol", "verdictAuthor")},
+                    "body": protocol.render_verdict(protocol.TAINTED, protocol.digest(b"A"), 3, protocol.digest(b"A")),
+                }
+            ]
             with open(os.path.join(tmp, "comments.json"), "w") as f:
                 json.dump(comments, f)
             code = "import sys; from practice_ci import protocol; sys.exit(protocol.main(sys.argv[1:]))"
@@ -323,18 +368,26 @@ class WorkflowSequence(unittest.TestCase):
             env = dict(os.environ, RUNNER_TEMP=tmp, PYTHONPATH=os.path.join(ROOT, "tooling"), PROTOCOL_CODE=code)
             for run_id, allowed in (("1", False), ("3", False), ("4", True)):
                 with self.subTest(run_id=run_id):
-                    done = subprocess.run(["bash", "-eu", "-c", script], env=dict(env, RUN_ID=run_id),
-                                          capture_output=True, text=True, check=True)
+                    done = subprocess.run(
+                        ["bash", "-eu", "-c", script],
+                        env=dict(env, RUN_ID=run_id),
+                        capture_output=True,
+                        text=True,
+                        check=True,
+                    )
                     self.assertEqual("write-verdict" in done.stdout, allowed)
 
     def test_snapshot_cli_rejects_foreign_restoration(self):
         import tempfile
+
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "revision.json")
+
             def read(issue):
                 with open(path, "w") as f:
                     json.dump(issue, f)
                 return json.loads(self.cli("snapshot", path))
+
             fixture = DurableRevision()
             accepted = read(fixture.issue())
             restored = read(fixture.issue("A", "restored", "foreign"))
@@ -344,6 +397,7 @@ class WorkflowSequence(unittest.TestCase):
 
     def test_create_foreign_edit_relabel_is_invalid(self):
         import tempfile
+
         author, other = "owner-login", "someone-else"
         original = os.path.join(tempfile.mkdtemp(), "original.md")
         with open(original, "wb") as f:

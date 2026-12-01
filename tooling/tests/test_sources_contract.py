@@ -4,6 +4,7 @@ The schema validator itself runs in CI (schema-check over examples/ and counter-
 hold what that run cannot: the schema's bound equals the one in policy, and each case file is the case
 its name says, so a renamed or emptied file cannot pass for a case it no longer is.
 """
+
 import glob
 import json
 import os
@@ -59,10 +60,24 @@ class TermsNoteSchema(unittest.TestCase):
 
 class TermsNoteCases(unittest.TestCase):
     def test_scanner_skips_malformed_containers_and_keeps_note_values(self):
-        documents = [None, [], {}, {"hosts": None}, {"hosts": {}},
-                     {"hosts": ["host", None, {}, {"terms": None},
-                                {"terms": "note"}, {"terms": ["note"]},
-                                {"terms": {"note": 42}}]}]
+        documents = [
+            None,
+            [],
+            {},
+            {"hosts": None},
+            {"hosts": {}},
+            {
+                "hosts": [
+                    "host",
+                    None,
+                    {},
+                    {"terms": None},
+                    {"terms": "note"},
+                    {"terms": ["note"]},
+                    {"terms": {"note": 42}},
+                ]
+            },
+        ]
         with tempfile.TemporaryDirectory() as tmp:
             for index, document in enumerate(documents):
                 with open(os.path.join(tmp, str(index) + ".json"), "w") as f:

@@ -1,4 +1,5 @@
 """Tests of the CI tooling. Importing this package puts tooling/ on sys.path, as the launcher does."""
+
 import os
 import sys
 

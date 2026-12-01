@@ -1,4 +1,5 @@
 """protocol_ops against a fake GitHub REST API (no network)."""
+
 import hashlib
 import json
 import unittest
@@ -26,8 +27,11 @@ def verdict(body, author=BOT, status=protocol.ACCEPTED, run_id=1):
 
 def labels_for(me=ME):
     p = CFG["prefixes"]
-    return [{"name": p["kind"] + CFG["poll"]["kind"]}, {"name": p["to"] + me},
-            {"name": p["state"] + CFG["poll"]["state"]}]
+    return [
+        {"name": p["kind"] + CFG["poll"]["kind"]},
+        {"name": p["to"] + me},
+        {"name": p["state"] + CFG["poll"]["state"]},
+    ]
 
 
 class FakeGitHub:
@@ -76,7 +80,7 @@ class FakeGitHub:
         size = int(query.get("per_page", self.page_size))
         size = min(size, self.page_size)
         n = int(query.get("page", 1))
-        chunk = items[(n - 1) * size:n * size]
+        chunk = items[(n - 1) * size : n * size]
         headers = {}
         if n * size < len(items):
             q = dict(query, page=n + 1)
@@ -94,7 +98,10 @@ class LabelSync(unittest.TestCase):
         fake = FakeGitHub()
         first, second = CFG["labels"][0], CFG["labels"][1]
         fake.labels[first["name"].upper().lower()] = {
-            "name": first["name"].upper(), "color": "000000", "description": "stale"}
+            "name": first["name"].upper(),
+            "color": "000000",
+            "description": "stale",
+        }
         fake.labels[second["name"]] = dict(second, color=second["color"].upper())
         actions = protocol_ops.sync_labels(client(fake), REPO)
         self.assertIn(("update", first["name"]), actions)
@@ -128,7 +135,7 @@ class Polling(unittest.TestCase):
         method, path, query, headers, _ = fake.calls[0]
         self.assertEqual(headers["Authorization"], "Bearer t0ken")
         self.assertEqual(headers["X-GitHub-Api-Version"], CFG["api"]["version"])
-        self.assertEqual(query["labels"].split(","), [l["name"] for l in labels_for()])
+        self.assertEqual(query["labels"].split(","), [x["name"] for x in labels_for()])
 
     def test_304_is_unchanged_and_sends_etag(self):
         fake = FakeGitHub()

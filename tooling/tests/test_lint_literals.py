@@ -88,7 +88,9 @@ class TemplateMutationTest(unittest.TestCase):
 
     def test_hard_coded_pin_fails(self):
         self.assertTrue(text("      - uses: actions/checkout@v4\n"))
-        self.assertFalse(text("      - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@\n"))
+        self.assertFalse(
+            text("      - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@\n")
+        )
         self.assertFalse(text("    uses: ./.github/workflows/guard.yml\n"))
 
 
@@ -100,18 +102,22 @@ class TreeTest(unittest.TestCase):
 
     def test_a_planted_file_in_each_root_fails_and_tests_are_skipped(self):
         with tempfile.TemporaryDirectory() as root:
+
             def put(rel, body):
                 path = os.path.join(root, rel)
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(body)
+
             put("tooling/practice_ci/bad.py", "run(cmd, timeout=30)\n")
             put("tooling/tests/skipped.py", "run(cmd, timeout=30)\n")
             put("templates/.github/workflows/bad.yml", "    timeout-minutes: 20\n")
             put("templates/fragments/bad.sh", "curl --retry 3 x\n")
             findings, _ = lint_literals.lint_tree(root, RULES)
-            self.assertEqual(sorted(f.split(":")[0] for f in findings), [
-                "templates/.github/workflows/bad.yml", "templates/fragments/bad.sh", "tooling/practice_ci/bad.py"])
+            self.assertEqual(
+                sorted(f.split(":")[0] for f in findings),
+                ["templates/.github/workflows/bad.yml", "templates/fragments/bad.sh", "tooling/practice_ci/bad.py"],
+            )
 
     def test_run_reports_the_findings(self):
         with tempfile.TemporaryDirectory() as root:

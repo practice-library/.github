@@ -1,4 +1,12 @@
-{
-  "schema": "constants.schema.json",
-  "instances": "constants.json"
-}
+[
+  {
+    "schema": "constants.schema.json",
+    "instances": "constants.json"
+  },
+  {
+    "schema": "constants.schema.json",
+    "instances": "counter-examples",
+    "expect": "fail",
+    "each": "true"
+  }
+]

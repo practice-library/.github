@@ -3,6 +3,7 @@ policy release.tag must be one and the same.
 
 Usage: python3 -m practice_ci.release <tag>
 """
+
 import os
 import re
 import sys

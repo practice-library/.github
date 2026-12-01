@@ -1,4 +1,5 @@
 """Command line: ``<guard id> `` runs that guard with its inputs from the environment and prints one line."""
+
 import os
 import sys
 

@@ -79,13 +79,13 @@
     },
     {
       "name": "text-flag-dropped",
-      "find": "\"diff\", \"--text\", \"--no-textconv\"",
-      "replace": "\"diff\", \"--no-textconv\""
+      "find": "\"--text\",\n                \"--no-textconv\",",
+      "replace": "\"--no-textconv\","
     },
     {
       "name": "pathspec-as-glob",
-      "find": "go.git(\"--literal-pathspecs\", \"diff\", \"--text\"",
-      "replace": "go.git(\"diff\", \"--text\""
+      "find": "\"--literal-pathspecs\",\n                \"diff\",",
+      "replace": "\"diff\","
     },
     {
       "name": "rename-paths-swapped",

@@ -9,6 +9,7 @@ A literal passes when it comes from config.get(...) or a render placeholder (@@.
 
 Usage: practice-ci lint-literals [<root>]   (root defaults to the repository root)
 """
+
 import ast
 import os
 import re
@@ -83,16 +84,27 @@ def lint_python(source, name, rules):
         if isinstance(node, ast.Call):
             for kw in node.keywords:
                 if kw.arg in keywords and _is_literal(kw.value, ()):
-                    add(kw.value, "literal %s for policy argument %s=; read it with config.get" % (ast.unparse(kw.value), kw.arg))
+                    add(
+                        kw.value,
+                        "literal %s for policy argument %s=; read it with config.get" % (ast.unparse(kw.value), kw.arg),
+                    )
             for pos in calls.get(_call_name(node), []):
                 if pos < len(node.args) and _is_literal(node.args[pos], ()):
-                    add(node.args[pos], "literal %s as argument %d of %s(); read it with config.get" % (ast.unparse(node.args[pos]), pos, _call_name(node)))
+                    add(
+                        node.args[pos],
+                        "literal %s as argument %d of %s(); read it with config.get"
+                        % (ast.unparse(node.args[pos]), pos, _call_name(node)),
+                    )
         elif isinstance(node, ast.Compare):
             operands = [node.left] + list(node.comparators)
             for a, b in zip(operands, operands[1:]):
                 for var, lit in ((a, b), (b, a)):
                     if _name_of(var) in names and _is_literal(lit, allowed):
-                        add(lit, "literal %s compared with policy value %s; read it with config.get" % (ast.unparse(lit), _name_of(var)))
+                        add(
+                            lit,
+                            "literal %s compared with policy value %s; read it with config.get"
+                            % (ast.unparse(lit), _name_of(var)),
+                        )
         elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
             if url.search(node.value):
                 add(node, "URL literal %r; read it with config.get" % node.value)

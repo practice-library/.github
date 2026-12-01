@@ -85,6 +85,52 @@ jobs:
       - name: The denylist step on a simulated maintainer merge
         run: bash @@self.denylistCanary@@
 
+  quality:
+    name: quality
+    runs-on: @@runner.image@@
+    # The tooling unit tests run under coverage here, as `unit` runs every unit case: longer than the other jobs.
+    timeout-minutes: @@runner.unitTimeoutMinutes@@
+    steps:
+      - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@
+        with:
+          persist-credentials: false
+      #@fetch ruff
+      #@fetch shellcheck
+      #@fetch actionlint
+      - name: Install mypy and coverage.py with their dependencies, each pinned by hash
+        env:
+          MYPY: '@@json:tools.mypy@@'
+          COVERAGE: '@@json:tools.coverage@@'
+        run: |
+          set -euo pipefail
+          venv="$RUNNER_TEMP/quality-venv"
+          req="$RUNNER_TEMP/quality-requirements.txt"
+          python3 -m venv "$venv"
+          jq -nr --argjson m "$MYPY" --argjson c "$COVERAGE" \
+            '($m + {name: "mypy"}), ($c + {name: "coverage"}), $m.requires[], $c.requires[] | "\(.name)==\(.version) --hash=sha256:\(.sha256)"' > "$req"
+          "$venv/bin/python3" -m pip install --require-hashes --no-deps -r "$req"
+      - name: Put the pinned tools on PATH
+        env:
+          RUFF_BIN: ${{ runner.temp }}/tools/ruff/@@tools.ruff.bin@@
+          SHELLCHECK_BIN: ${{ runner.temp }}/tools/shellcheck/@@tools.shellcheck.bin@@
+          ACTIONLINT_BIN: ${{ runner.temp }}/tools/actionlint/@@tools.actionlint.bin@@
+        run: |
+          set -euo pipefail
+          for b in "$RUFF_BIN" "$SHELLCHECK_BIN" "$ACTIONLINT_BIN"; do dirname "$b" >> "$GITHUB_PATH"; done
+          echo "$RUNNER_TEMP/quality-venv/bin" >> "$GITHUB_PATH"
+      - name: Lint the tooling
+        run: bash @@self.qualityScript@@ lint
+      - name: Format check the tooling
+        run: bash @@self.qualityScript@@ format
+      - name: Type check the tooling
+        run: bash @@self.qualityScript@@ types
+      - name: The tooling unit tests, under the coverage floor
+        run: bash @@self.qualityScript@@ coverage
+      - name: shellcheck every shell script
+        run: bash @@self.qualityScript@@ shell
+      - name: actionlint every workflow
+        run: bash @@self.qualityScript@@ actions
+
   denylist:
     permissions:
       contents: read

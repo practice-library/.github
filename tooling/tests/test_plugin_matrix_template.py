@@ -1,4 +1,5 @@
 """templates/.github/workflows/plugin-matrix.yml: the wiring the gateway helpers rely on (#41)."""
+
 import importlib
 import os
 import re
@@ -41,7 +42,9 @@ class Template(unittest.TestCase):
     def test_defaults_are_policy_placeholders_not_literals(self):
         for name in ("time-seconds", "output-bytes", "max-parallel", "retry-attempts", "retry-wait-seconds"):
             with self.subTest(name):
-                self.assertRegex(text(), r"(?m)^      %s:\n(?:.*\n)*?        default: @@pluginGateway\." % re.escape(name))
+                self.assertRegex(
+                    text(), r"(?m)^      %s:\n(?:.*\n)*?        default: @@pluginGateway\." % re.escape(name)
+                )
 
     def test_every_placeholder_resolves_in_policy(self):
         keys = set(re.findall(r"@@([A-Za-z0-9_.]+)@@", text()))

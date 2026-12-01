@@ -24,12 +24,12 @@
     },
     {
       "name": "moves-counted",
-      "find": "        if removed[l] > 0:",
+      "find": "        if removed[x] > 0:",
       "replace": "        if False:"
     },
     {
       "name": "header-lines-counted",
-      "find": "first = next((i for i, l in enumerate(lines) if l.startswith(b\"@@\")), None)",
+      "find": "first = next((i for i, x in enumerate(lines) if x.startswith(b\"@@\")), None)",
       "replace": "first = 0"
     },
     {
@@ -49,13 +49,13 @@
     },
     {
       "name": "marker-trailing-space-kept",
-      "find": "l.rstrip(_TRAILING_SPACE) == marker",
-      "replace": "l == marker"
+      "find": "x.rstrip(_TRAILING_SPACE) == marker",
+      "replace": "x == marker"
     },
     {
       "name": "marker-anywhere-in-line",
-      "find": "l.rstrip(_TRAILING_SPACE) == marker",
-      "replace": "marker in l"
+      "find": "x.rstrip(_TRAILING_SPACE) == marker",
+      "replace": "marker in x"
     },
     {
       "name": "renamed-from-path-unwatched",

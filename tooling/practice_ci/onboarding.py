@@ -14,6 +14,7 @@ Usage: PIN=<sha> python3 -m practice_ci.onboarding [--dry-run] <repo>   (scripts
   REF  the label written after the pin; default the release tag (release.tag), and only when that tag
        exists and points at PIN; otherwise no label is written
 """
+
 import base64
 import difflib
 import json
@@ -66,8 +67,10 @@ class Write:
         self.method, self.endpoint, self.fields, self.body = method, endpoint, tuple(fields), body
 
     def describe(self):
-        return " ".join(["+ api", "-X", self.method, self.endpoint, *[f"{f} {v}" for f, v in self.fields]]
-                        + (["--input -"] if self.body is not None else []))
+        return " ".join(
+            ["+ api", "-X", self.method, self.endpoint, *[f"{f} {v}" for f, v in self.fields]]
+            + (["--input -"] if self.body is not None else [])
+        )
 
 
 class Plan:
@@ -149,8 +152,12 @@ def render_consumer_file(text, rel, pin, ref):
     out = "".join(line for line in out.splitlines(keepends=True) if not line.startswith(cfg["generatedHeaderPrefix"]))
     if cfg["refPlaceholder"] in out or cfg["pinPlaceholder"] in out:
         raise OnboardError(f"{rel}: a placeholder is left after rendering")
-    uses = re.compile(cfg["usesPattern"].format(org="(?i:" + re.escape(config.get("org", "name")) + ")",
-                                                repo="(?i:" + re.escape(config.get("org", "repo")) + ")"))
+    uses = re.compile(
+        cfg["usesPattern"].format(
+            org="(?i:" + re.escape(config.get("org", "name")) + ")",
+            repo="(?i:" + re.escape(config.get("org", "repo")) + ")",
+        )
+    )
     # Consumer workflows use single-line YAML scalars. Decode quoted values before
     # checking references; refuse unsupported scalar forms rather than skip them.
     if rel.endswith((".yml", ".yaml")):
@@ -193,7 +200,9 @@ def render_files(root, gh, repo, pin, ref):
             if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
                 raise TypeError
         except (ValueError, KeyError, TypeError):
-            raise OnboardError(f"{config.get('automerge', 'pathsFile')} on {branch} is not {{\"paths\": [...]}}") from None
+            raise OnboardError(
+                f"{config.get('automerge', 'pathsFile')} on {branch} is not {{\"paths\": [...]}}"
+            ) from None
     files = {cfg["codeownersPath"]: "\n".join([f"* {maintainer}", *[f"/{p}" for p in paths]]) + "\n"}
     base = os.path.join(root, cfg["consumerDir"])
     for dirpath, _, names in sorted(os.walk(base)):
@@ -211,6 +220,7 @@ def render_files(root, gh, repo, pin, ref):
 
 def validate_ruleset(data):
     """Validate the branch ruleset payload supported by onboarding before any API write."""
+
     def require(ok, field):
         if not ok:
             raise ValueError(f"invalid ruleset field {field}")
@@ -246,16 +256,26 @@ def validate_ruleset(data):
         if kind == "pull_request":
             count = params.get("required_approving_review_count")
             require(type(count) is int and count == config.get("ruleset", "requiredApprovals"), kind)
-            for key in ("dismiss_stale_reviews_on_push", "require_code_owner_review",
-                        "require_last_push_approval", "required_review_thread_resolution",
-                        "require_extra_approval_for_unattributed_changes"):
+            for key in (
+                "dismiss_stale_reviews_on_push",
+                "require_code_owner_review",
+                "require_last_push_approval",
+                "required_review_thread_resolution",
+                "require_extra_approval_for_unattributed_changes",
+            ):
                 require(type(params.get(key)) is bool, f"{kind}.{key}")
             methods = params.get("allowed_merge_methods")
-            require(strings(methods) and bool(methods) and all(
-                m in config.get("ruleset", "allowedMergeMethods") for m in methods), f"{kind}.allowed_merge_methods")
+            require(
+                strings(methods)
+                and bool(methods)
+                and all(m in config.get("ruleset", "allowedMergeMethods") for m in methods),
+                f"{kind}.allowed_merge_methods",
+            )
             require(params.get("required_reviewers") == [], f"{kind}.required_reviewers")
-            require(params.get("dismissal_restriction") == {"enabled": False, "allowed_actors": []},
-                    f"{kind}.dismissal_restriction")
+            require(
+                params.get("dismissal_restriction") == {"enabled": False, "allowed_actors": []},
+                f"{kind}.dismissal_restriction",
+            )
         elif kind == "required_status_checks":
             for key in ("strict_required_status_checks_policy", "do_not_enforce_on_create"):
                 require(type(params.get(key)) is bool, f"{kind}.{key}")
@@ -264,8 +284,11 @@ def validate_ruleset(data):
             for check in checks:
                 require(isinstance(check, dict), f"{kind}.required_status_checks[]")
                 require(isinstance(check.get("context"), str) and bool(check["context"].strip()), kind)
-                require(type(check.get("integration_id")) is int and
-                        check["integration_id"] == config.get("gate", "actionsIntegrationId"), kind)
+                require(
+                    type(check.get("integration_id")) is int
+                    and check["integration_id"] == config.get("gate", "actionsIntegrationId"),
+                    kind,
+                )
         else:
             raise ValueError(f"unsupported ruleset rule {kind}")
 
@@ -306,10 +329,17 @@ def build_plan(repo, pin, ref_env, gh, root=ROOT):
     if gh.read(f"repos/{repo}/labels/{label_name}") is not None:
         plan.say(f"ok: label {label_name} exists")
     else:
-        plan.add(Write("POST", f"repos/{repo}/labels", [
-            ("-f", f"name={label_name}"),
-            ("-f", f"color={cfg['label']['color']}"),
-            ("-f", f"description={cfg['label']['description']}")]))
+        plan.add(
+            Write(
+                "POST",
+                f"repos/{repo}/labels",
+                [
+                    ("-f", f"name={label_name}"),
+                    ("-f", f"color={cfg['label']['color']}"),
+                    ("-f", f"description={cfg['label']['description']}"),
+                ],
+            )
+        )
 
     plan.say("== 2. merge settings")
     allowed = config.get("ruleset", "allowedMergeMethods")
@@ -336,8 +366,9 @@ def build_plan(repo, pin, ref_env, gh, root=ROOT):
     for rel, want in files.items():
         have = _file_text(gh, repo, rel, branch)
         label = (f"{rel} (now)", f"{rel} (template)") if have is not None else (f"{rel} (missing)", f"{rel} (template)")
-        diff = difflib.unified_diff((have or "").splitlines(keepends=True), want.splitlines(keepends=True),
-                                    fromfile=label[0], tofile=label[1])
+        diff = difflib.unified_diff(
+            (have or "").splitlines(keepends=True), want.splitlines(keepends=True), fromfile=label[0], tofile=label[1]
+        )
         plan.say("".join(diff).rstrip("\n"))
 
     plan.say("== 5. ruleset")

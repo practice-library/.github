@@ -1,4 +1,5 @@
 """Issue #61 (exact paths) and #70 (every byte of a commit message) for the guards that read git."""
+
 import hashlib
 import json
 import os
@@ -92,10 +93,13 @@ class WatchedPrefix61(RepoCase):
         finally:
             os.chdir(cwd)
         self.assertTrue(out.startswith("referenced "), out)
-        self.assertEqual(json.loads(out.removeprefix("referenced ")), [
-            {"path": name, "at": "README.md:2"},
-            {"path": name, "at": "README.md:4"},
-        ])
+        self.assertEqual(
+            json.loads(out.removeprefix("referenced ")),
+            [
+                {"path": name, "at": "README.md:2"},
+                {"path": name, "at": "README.md:4"},
+            ],
+        )
 
 
 class InRepo(RepoCase):
@@ -111,7 +115,9 @@ class InRepo(RepoCase):
         for name in ODD_NAMES:
             with self.subTest(name=name):
                 self.setUp()
-                mb, head = self.base_and_head({"a.txt": "a\n"}, {name.replace("consumer/", "consumer/%s-" % TERM): "x\n"})
+                mb, head = self.base_and_head(
+                    {"a.txt": "a\n"}, {name.replace("consumer/", "consumer/%s-" % TERM): "x\n"}
+                )
                 out = self.run_in_repo(denylist.run, {"DENY": deny(TERM), "MB": mb, "HEAD": head})
                 self.assertTrue(out.startswith("found 1 added path"), out)
 
@@ -127,8 +133,18 @@ class Nul70(RepoCase):
         tree = self.git("rev-parse", "HEAD^{tree}")
         parent = self.git("rev-parse", "HEAD")
         ident = b"unit <unit@example.invalid> 1700000000 +0000"
-        body = (b"tree " + tree.encode() + b"\nparent " + parent.encode() + b"\nauthor " + ident
-                + b"\ncommitter " + ident + b"\n\n" + message)
+        body = (
+            b"tree "
+            + tree.encode()
+            + b"\nparent "
+            + parent.encode()
+            + b"\nauthor "
+            + ident
+            + b"\ncommitter "
+            + ident
+            + b"\n\n"
+            + message
+        )
         oid = self.git("hash-object", "-t", "commit", "-w", "--literally", "--stdin", input=body)
         self.git("update-ref", "refs/heads/nul", oid)
         return oid
@@ -147,8 +163,17 @@ class Nul70(RepoCase):
         self.git("add", "-A")
         tree = self.git("write-tree")
         ident = b"unit <unit@example.invalid> 1700000000 +0000"
-        body = (b"tree " + tree.encode() + b"\nparent " + mb.encode() + b"\nauthor " + ident
-                + b"\ncommitter " + ident + b"\n\nx\0\nRelease: none\n")
+        body = (
+            b"tree "
+            + tree.encode()
+            + b"\nparent "
+            + mb.encode()
+            + b"\nauthor "
+            + ident
+            + b"\ncommitter "
+            + ident
+            + b"\n\nx\0\nRelease: none\n"
+        )
         head = self.git("hash-object", "-t", "commit", "-w", "--literally", "--stdin", input=body)
         env = {"MB": mb, "HEAD": head, "WATCH": WATCH, "CHANGELOG": "CHANGELOG.md", "MARKER": "Release: none"}
         out = self.run_in_repo(release_note.run, env)
@@ -192,8 +217,13 @@ class RecordKind(RepoCase):
 
 class Launcher(unittest.TestCase):
     def test_launcher_runs_every_guard_isolated_and_prints_one_plain_line(self):
-        launcher = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), config.get("tooling", "launcher"))
-        done = subprocess.run([sys.executable, "-I", launcher, "denylist"], env={"DENY": ""}, stdout=subprocess.PIPE, cwd="/")
+        launcher = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            config.get("tooling", "launcher"),
+        )
+        done = subprocess.run(
+            [sys.executable, "-I", launcher, "denylist"], env={"DENY": ""}, stdout=subprocess.PIPE, cwd="/"
+        )
         self.assertTrue(done.stdout.startswith(b"unguarded "), done.stdout)
         self.assertEqual(done.stdout.count(b"\n"), 1)
         self.assertEqual(done.returncode, 0)

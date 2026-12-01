@@ -12,6 +12,7 @@ check.json profile: any change to what the gate proves needs review.
 The command line (`python3 -m practice_ci.compatibility`) prints one line, the contract of the
 schema-loosening guard fragment: "ok ...", "loose [<path>, ...]", "invalid ..." or "skip ...".
 """
+
 import argparse
 import hashlib
 import json
@@ -33,12 +34,37 @@ REVERSING = ("not", "if", "oneOf", "contains")
 REFS = ("$ref", "$dynamicRef", "$recursiveRef")
 # What names a place a reference resolves to, or the dialect.
 IDENTITY = ("$schema", "$id", "id", "$anchor", "$dynamicAnchor", "$recursiveAnchor", "$vocabulary")
-SUB = ("items", "additionalItems", "unevaluatedItems", "contains", "propertyNames", "additionalProperties",
-       "unevaluatedProperties", "not", "if", "then", "else", "contentSchema")
+SUB = (
+    "items",
+    "additionalItems",
+    "unevaluatedItems",
+    "contains",
+    "propertyNames",
+    "additionalProperties",
+    "unevaluatedProperties",
+    "not",
+    "if",
+    "then",
+    "else",
+    "contentSchema",
+)
 SUBMAP = ("properties", "patternProperties", "dependentSchemas", "$defs", "definitions")
 SUBARR = ("allOf", "anyOf", "oneOf", "prefixItems", "items")
-ANNOTATIONS = ("title", "description", "default", "examples", "$comment", "deprecated", "readOnly", "writeOnly",
-               "contentMediaType", "contentEncoding", "$defs", "definitions")
+ANNOTATIONS = (
+    "title",
+    "description",
+    "default",
+    "examples",
+    "$comment",
+    "version",
+    "deprecated",
+    "readOnly",
+    "writeOnly",
+    "contentMediaType",
+    "contentEncoding",
+    "$defs",
+    "definitions",
+)
 HANDLED = MINS + MAXS + ("required", "enum", "const", "pattern", "format", "type")
 EVALUATORS = ("allOf", "anyOf", "oneOf", "if", "then", "else", "dependentSchemas", "dependencies")
 DELETED = "(deleted)"
@@ -46,6 +72,7 @@ ROOT = "(root)"
 
 
 # ---- JSON helpers that keep JSON's type distinctions (Python's True == 1 would blur them) ----
+
 
 def _type(v):
     if v is None:
@@ -123,9 +150,21 @@ def _is_schema_place(p):
     last = p[-1]
     if isinstance(last, str) and last in SUB and _is_schema_place(p[:-1]):
         return True
-    if len(p) >= 2 and isinstance(p[-2], str) and isinstance(last, str) and p[-2] in SUBMAP and _is_schema_place(p[:-2]):
+    if (
+        len(p) >= 2
+        and isinstance(p[-2], str)
+        and isinstance(last, str)
+        and p[-2] in SUBMAP
+        and _is_schema_place(p[:-2])
+    ):
         return True
-    if len(p) >= 2 and isinstance(p[-2], str) and isinstance(last, int) and p[-2] in SUBARR and _is_schema_place(p[:-2]):
+    if (
+        len(p) >= 2
+        and isinstance(p[-2], str)
+        and isinstance(last, int)
+        and p[-2] in SUBARR
+        and _is_schema_place(p[:-2])
+    ):
         return True
     return False
 
@@ -153,17 +192,20 @@ def _len_of(v):
 
 # ---- the classifier ----
 
+
 class _Judge:
     def __init__(self, old, new):
         self.old, self.new = old, new
         self.ref_under_reversing = any(
-            isinstance(p[-1], str) and p[-1] in REFS and _under_reversing(p)
-            for doc in (old, new) for p in _paths(doc))
+            isinstance(p[-1], str) and p[-1] in REFS and _under_reversing(p) for doc in (old, new) for p in _paths(doc)
+        )
         full = re.compile(config.get("compatibility", "fullDialectPattern"))
-        self.uneval_counts = (
-            all(isinstance(d, dict) and "$schema" in d for d in (old, new))
-            and all(isinstance(o["$schema"], str) and full.fullmatch(o["$schema"]) is not None
-                    for d in (old, new) for o in _walk_objects(d) if "$schema" in o))
+        self.uneval_counts = all(isinstance(d, dict) and "$schema" in d for d in (old, new)) and all(
+            isinstance(o["$schema"], str) and full.fullmatch(o["$schema"]) is not None
+            for d in (old, new)
+            for o in _walk_objects(d)
+            if "$schema" in o
+        )
         self.places = _places(old)
         self.new_places = _places(new)
         self.all_places = sorted({*self.places, *self.new_places}, key=_sort_key)
@@ -177,9 +219,12 @@ class _Judge:
             return False
         if obj.get("additionalProperties") is False:
             return True
-        return (self.uneval_counts and obj.get("unevaluatedProperties") is False
-                and "additionalProperties" not in obj
-                and not any(a in obj for a in EVALUATORS + REFS))
+        return (
+            self.uneval_counts
+            and obj.get("unevaluatedProperties") is False
+            and "additionalProperties" not in obj
+            and not any(a in obj for a in EVALUATORS + REFS)
+        )
 
     def findings(self):
         """(path, rule, pair-or-None) in the order the rules run, first finding per path kept."""
@@ -219,8 +264,13 @@ class _Judge:
             if rule is None:
                 continue
             pair = None
-            if k == "pattern" and isinstance(ov, str) and isinstance(nv, str) \
-                    and not self.ref_under_reversing and not _under_reversing(p):
+            if (
+                k == "pattern"
+                and isinstance(ov, str)
+                and isinstance(nv, str)
+                and not self.ref_under_reversing
+                and not _under_reversing(p)
+            ):
                 pair = [ov, nv]
             yield _where(p), rule, pair
 
@@ -304,8 +354,11 @@ class _Judge:
     @staticmethod
     def _grows_at_end(old_branches, new_branches):
         """allOf holds every branch, so one that only gains branches after the old ones accepts nothing more."""
-        return (isinstance(new_branches, list) and len(new_branches) > len(old_branches)
-                and _eq(old_branches, new_branches[:len(old_branches)]))
+        return (
+            isinstance(new_branches, list)
+            and len(new_branches) > len(old_branches)
+            and _eq(old_branches, new_branches[: len(old_branches)])
+        )
 
     def _siblings(self):
         """Beside a keyword that judges what the others leave, a keyword taking more for itself moves it out."""
@@ -355,7 +408,8 @@ class _Judge:
         unevaluated = any(
             ("unevaluatedProperties" in o and o["unevaluatedProperties"] is not True)
             or ("unevaluatedItems" in o and o["unevaluatedItems"] is not True)
-            for o in _walk_objects(old))
+            for o in _walk_objects(old)
+        )
         if not unevaluated:
             return
         if not any(isinstance(p[-1], str) and p[-1] in REFS for doc in (old, new) for p in _paths(doc)):
@@ -423,8 +477,13 @@ def _pair_hash(pair):
 def tighten_list_is_valid(entries):
     pattern = re.compile(config.get("compatibility", "tightenHashPattern"))
     return isinstance(entries, (list, tuple)) and all(
-        isinstance(e, dict) and isinstance(e.get("sha256"), str) and pattern.fullmatch(e["sha256"]) is not None
-        and isinstance(e.get("why"), str) and len(e["why"]) > 0 for e in entries)
+        isinstance(e, dict)
+        and isinstance(e.get("sha256"), str)
+        and pattern.fullmatch(e["sha256"]) is not None
+        and isinstance(e.get("why"), str)
+        and len(e["why"]) > 0
+        for e in entries
+    )
 
 
 def classify(old, new, tighten=None):
@@ -432,8 +491,11 @@ def classify(old, new, tighten=None):
     {"sha256", "why"} pattern pairs; a listed pair is a claim that the new pattern accepts nothing the old refused."""
     tighten = [] if tighten is None else tighten
     if not tighten_list_is_valid(tighten):
-        return {"verdict": INVALID, "reasons": [{"path": "", "rule": "tighten-list", "text": "TIGHTEN must be a JSON array of {sha256, why}"}],
-                "tightened": []}
+        return {
+            "verdict": INVALID,
+            "reasons": [{"path": "", "rule": "tighten-list", "text": "TIGHTEN must be a JSON array of {sha256, why}"}],
+            "tightened": [],
+        }
     listed = {e["sha256"] for e in tighten}
     reasons, tightened = [], []
     for path, rule, pair in _Judge(old, new).findings():
@@ -447,16 +509,23 @@ def classify(old, new, tighten=None):
 def classify_check(old, new):
     """check.json: any change to what the gate proves (a row removed, `expect` changed, `schema` retargeted, ...)
     needs review. Rows and the policy profile's single object are both read; anything else is invalid."""
+
     def rows(doc):
         if isinstance(doc, dict):
             return [doc]
         if isinstance(doc, list) and all(isinstance(r, dict) for r in doc):
             return doc
         return None
+
     o, n = rows(old), rows(new)
     if o is None or n is None:
-        return {"verdict": INVALID, "reasons": [{"path": "", "rule": "check-shape", "text": "a check profile is an object or an array of objects"}],
-                "tightened": []}
+        return {
+            "verdict": INVALID,
+            "reasons": [
+                {"path": "", "rule": "check-shape", "text": "a check profile is an object or an array of objects"}
+            ],
+            "tightened": [],
+        }
     reasons = []
     for i in range(max(len(o), len(n))):
         if i >= len(n):
@@ -471,6 +540,7 @@ def classify_check(old, new):
 
 
 # ---- the guard's line ----
+
 
 def _load(path):
     with open(path, encoding="utf-8") as f:
@@ -500,7 +570,9 @@ def _line(result):
     if paths:
         return "loose " + json.dumps(paths, separators=(",", ":"), ensure_ascii=False)
     if result["tightened"]:
-        return "ok nothing loosened; listed tightenings " + json.dumps(result["tightened"], separators=(",", ":"), ensure_ascii=False)
+        return "ok nothing loosened; listed tightenings " + json.dumps(
+            result["tightened"], separators=(",", ":"), ensure_ascii=False
+        )
     return "ok nothing loosened"
 
 

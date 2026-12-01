@@ -12,6 +12,7 @@ REST only. Command line (token in GH_TOKEN):
 prints "ok approved by <login> ...", "missing ..." or "refused ..." and exits 1 unless approved.
 --head is the head the caller meant to judge; a pull request that has moved on is refused.
 """
+
 import argparse
 import json
 import os
@@ -159,7 +160,9 @@ def main(argv=None, client=None):
     args = parser.parse_args(argv)
     try:
         cfg = config.get("approvals")
-        verdict = check(client or RestClient(os.environ["GH_TOKEN"], cfg), args.repo, args.pr, args.kind, cfg, args.head)
+        verdict = check(
+            client or RestClient(os.environ["GH_TOKEN"], cfg), args.repo, args.pr, args.kind, cfg, args.head
+        )
     except (ApiError, KeyError) as error:
         verdict = Verdict(REFUSED, "cannot read the approvals of #%s: %s" % (args.pr, error))
     print(verdict)

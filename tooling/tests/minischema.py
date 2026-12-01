@@ -5,9 +5,21 @@ structured findings (keyword, keywordLocation, instanceLocation) the expected-re
 It is NOT the CI authority: CI runs the pinned validator. An unknown keyword raises, so a schema that
 uses something this file does not implement can never pass silently.
 """
+
 import re
 
-ANNOTATIONS = {"$schema", "$id", "$defs", "$comment", "title", "description", "default", "examples", "format"}
+ANNOTATIONS = {
+    "$schema",
+    "$id",
+    "$defs",
+    "$comment",
+    "title",
+    "description",
+    "default",
+    "examples",
+    "format",
+    "version",
+}
 
 
 def _ptr(parts):
@@ -104,6 +116,7 @@ class Validator:
         def handler(schema, v, inst, loc, kloc, out):
             if isinstance(inst, (int, float)) and not isinstance(inst, bool) and not test(inst, v):
                 out.append(self._err(name, kloc, loc, name))
+
         return handler
 
     def _k_minimum(self, *a):

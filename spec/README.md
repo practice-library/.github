@@ -49,3 +49,21 @@ See [drill-report](drill-report/README.md).
 ## ratchet
 
 See [ratchet](ratchet/README.md).
+
+## Versions and compatibility
+
+Each schema file states its own version in a top-level `version` string (`MAJOR.MINOR.PATCH`); its `$id` does not change with it.
+
+Compatibility rule: within a major version a schema changes only by adding an optional field, adding an enum value, or refusing only what its documented contract already refused; any other change is a new major version.
+
+Consumer pin: a consumer pins a schema by the release tag or commit of this repository, never by branch, and records the version from the table below; the pin is valid while the schema file at that tag or commit still states that version.
+
+| Schema | Version |
+| --- | --- |
+| policy/constants.schema.json | 3.1.0 |
+| spec/drill-report/schema.json | 3.1.0 |
+| spec/node/schema.json | 3.1.0 |
+| spec/protocol/message.schema.json | 3.1.0 |
+| spec/ratchet/schema.json | 3.1.0 |
+| spec/refresh-report/schema.json | 3.1.0 |
+| spec/sources/schema.json | 3.1.0 |

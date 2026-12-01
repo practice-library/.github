@@ -2,6 +2,7 @@
 
 Each test builds a throwaway repository holding the real runner scripts and one tiny library or step.
 """
+
 import json
 import os
 import shutil
@@ -46,21 +47,24 @@ class MutantsRunnerTest(unittest.TestCase):
         os.makedirs(os.path.join(self.box, "scripts"))
         for script in ("mutants.sh", "unit.sh"):
             shutil.copy(os.path.join(ROOT, "scripts", script), os.path.join(self.box, "scripts", script))
-        os.symlink(os.path.join(ROOT, config.get("tooling", "launcher")), os.path.join(self.box, config.get("tooling", "launcher")))
+        os.symlink(
+            os.path.join(ROOT, config.get("tooling", "launcher")),
+            os.path.join(self.box, config.get("tooling", "launcher")),
+        )
         constants = config.load()
         constants["selftest"].update({"unitDir": "unit", "libDir": "lib", "mutantsDir": "selftest/mutants"})
         write(self.box, "policy/constants.json", constants)
 
     def test_unit_runner_fills_policy_placeholders_before_sourcing_fragments(self):
         write(self.box, "lib/demo.sh", 'main() { echo "ok @@release.tag@@"; }\n')
-        write(self.box, "unit/demo/a.json", {"env": {}, "expect": "ok",
-                                               "output": "ok " + config.get("release", "tag")})
-        done = subprocess.run(["bash", "scripts/unit.sh"], cwd=self.box,
-                              capture_output=True, text=True, check=False)
+        write(self.box, "unit/demo/a.json", {"env": {}, "expect": "ok", "output": "ok " + config.get("release", "tag")})
+        done = subprocess.run(["bash", "scripts/unit.sh"], cwd=self.box, capture_output=True, text=True, check=False)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def run_runner(self, *names):
-        done = subprocess.run(["bash", "scripts/mutants.sh", *names], cwd=self.box, capture_output=True, text=True, check=False)
+        done = subprocess.run(
+            ["bash", "scripts/mutants.sh", *names], cwd=self.box, capture_output=True, text=True, check=False
+        )
         return done.returncode, done.stdout + done.stderr
 
     def lib(self, mutants):
@@ -71,7 +75,11 @@ class MutantsRunnerTest(unittest.TestCase):
     def step(self, mutants):
         write(self.box, "step.yml", STEP)
         write(self.box, "demo_step_test.py", STEP_TEST % TOOLING)
-        write(self.box, "selftest/mutants/step-demo.json", {"target": "step.yml", "tests": ["demo_step_test"], "mutants": mutants})
+        write(
+            self.box,
+            "selftest/mutants/step-demo.json",
+            {"target": "step.yml", "tests": ["demo_step_test"], "mutants": mutants},
+        )
 
     def test_a_behaviour_change_is_caught(self):
         self.lib([{"name": "flip", "find": "\"ok\"", "replace": "\"no\""}])
@@ -93,8 +101,9 @@ class MutantsRunnerTest(unittest.TestCase):
         }
         for error, program in programs.items():
             with self.subTest(error=error):
-                self.lib([{"name": "python-broken", "find": "jq -nr '\"ok\"'",
-                           "replace": "python3 -c '" + program + "'"}])
+                self.lib(
+                    [{"name": "python-broken", "find": "jq -nr '\"ok\"'", "replace": "python3 -c '" + program + "'"}]
+                )
                 rc, out = self.run_runner("demo")
                 self.assertNotEqual(rc, 0, out)
                 self.assertIn(error, out)
@@ -109,7 +118,9 @@ class MutantsRunnerTest(unittest.TestCase):
         self.assertIn("FAIL demo/sh-broken", out)
 
     def test_a_survivor_and_a_stale_mutant_fail(self):
-        self.lib([{"name": "same", "find": "-nr", "replace": "-n -r"}, {"name": "gone", "find": "absent", "replace": "x"}])
+        self.lib(
+            [{"name": "same", "find": "-nr", "replace": "-n -r"}, {"name": "gone", "find": "absent", "replace": "x"}]
+        )
         rc, out = self.run_runner("demo")
         self.assertNotEqual(rc, 0, out)
         self.assertIn("FAIL demo/same: survived", out)
@@ -125,17 +136,24 @@ class MutantsRunnerTest(unittest.TestCase):
         self.assertNotIn("caught demo/", out)
 
     def test_the_library_is_restored_after_every_run(self):
-        self.lib([{"name": "flip", "find": "\"ok\"", "replace": "\"no\""}, {"name": "jq-broken", "find": "'\"ok\"'", "replace": "'\"ok\" |'"}])
+        self.lib(
+            [
+                {"name": "flip", "find": "\"ok\"", "replace": "\"no\""},
+                {"name": "jq-broken", "find": "'\"ok\"'", "replace": "'\"ok\" |'"},
+            ]
+        )
         self.run_runner("demo")
         with open(os.path.join(self.box, "lib", "demo.sh"), encoding="utf-8") as f:
             self.assertEqual(f.read(), LIB)
 
     def test_a_step_behaviour_change_is_caught_and_a_step_syntax_error_is_not(self):
-        self.step([
-            {"name": "flip", "find": "[ \"$A\" = \"1\" ]", "replace": "[ \"$A\" != \"1\" ]"},
-            {"name": "broken", "find": "[ \"$A\" = \"1\" ]", "replace": "[ \"$A\" = \"1\" ] ) "},
-            {"name": "comment", "find": "set -euo pipefail", "replace": "set -euo pipefail  # same"},
-        ])
+        self.step(
+            [
+                {"name": "flip", "find": "[ \"$A\" = \"1\" ]", "replace": "[ \"$A\" != \"1\" ]"},
+                {"name": "broken", "find": "[ \"$A\" = \"1\" ]", "replace": "[ \"$A\" = \"1\" ] ) "},
+                {"name": "comment", "find": "set -euo pipefail", "replace": "set -euo pipefail  # same"},
+            ]
+        )
         rc, out = self.run_runner("step-demo")
         self.assertNotEqual(rc, 0, out)
         self.assertIn("caught step-demo/flip by test_a_decides", out)
@@ -145,13 +163,25 @@ class MutantsRunnerTest(unittest.TestCase):
 
     def test_a_python_module_target_is_mutated_and_a_python_syntax_error_is_not_a_kill(self):
         write(self.box, "demo_mod.py", "def answer():\n    return 1\n")
-        write(self.box, "demo_mod_test.py", "import unittest\nimport demo_mod\n\n\nclass Demo(unittest.TestCase):\n"
-                                           "    def test_answer(self):\n        self.assertEqual(demo_mod.answer(), 1)\n")
-        write(self.box, "selftest/mutants/py-demo.json", {"target": "demo_mod.py", "tests": ["demo_mod_test"], "mutants": [
-            {"name": "flip", "find": "return 1", "replace": "return 2"},
-            {"name": "broken", "find": "return 1", "replace": "return ("},
-            {"name": "same", "find": "return 1", "replace": "return 1  # same"},
-        ]})
+        write(
+            self.box,
+            "demo_mod_test.py",
+            "import unittest\nimport demo_mod\n\n\nclass Demo(unittest.TestCase):\n"
+            "    def test_answer(self):\n        self.assertEqual(demo_mod.answer(), 1)\n",
+        )
+        write(
+            self.box,
+            "selftest/mutants/py-demo.json",
+            {
+                "target": "demo_mod.py",
+                "tests": ["demo_mod_test"],
+                "mutants": [
+                    {"name": "flip", "find": "return 1", "replace": "return 2"},
+                    {"name": "broken", "find": "return 1", "replace": "return ("},
+                    {"name": "same", "find": "return 1", "replace": "return 1  # same"},
+                ],
+            },
+        )
         rc, out = self.run_runner("py-demo")
         self.assertNotEqual(rc, 0, out)
         self.assertIn("caught py-demo/flip by test_answer", out)
@@ -164,10 +194,18 @@ class MutantsRunnerTest(unittest.TestCase):
         write(self.box, "lib/demo.sh", "main() { python3 -I demo_mod.py; }\n")
         write(self.box, "unit/demo/a.json", {"env": {}, "expect": "ok"})
         write(self.box, "demo_mod.py", 'print("ok")\n')
-        write(self.box, "selftest/mutants/py-unit.json", {"target": "demo_mod.py", "unit": "demo", "mutants": [
-            {"name": "flip", "find": '"ok"', "replace": '"no"'},
-            {"name": "same", "find": 'print("ok")', "replace": 'print("ok")  # same'},
-        ]})
+        write(
+            self.box,
+            "selftest/mutants/py-unit.json",
+            {
+                "target": "demo_mod.py",
+                "unit": "demo",
+                "mutants": [
+                    {"name": "flip", "find": '"ok"', "replace": '"no"'},
+                    {"name": "same", "find": 'print("ok")', "replace": 'print("ok")  # same'},
+                ],
+            },
+        )
         rc, out = self.run_runner("py-unit")
         self.assertNotEqual(rc, 0, out)
         self.assertIn("caught py-unit/flip by demo/a", out)

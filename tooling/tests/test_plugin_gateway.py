@@ -4,6 +4,7 @@ A fake plugin is a real executable the gateway runs as a subprocess, so the stdi
 envelope and the exit codes are exercised as a workflow would use them. Its behaviour, per operation and
 unit, is a list of exit codes: the nth call takes the nth code, the last one repeating.
 """
+
 import contextlib
 import io
 import json
@@ -130,7 +131,11 @@ class Fake(unittest.TestCase):
             return []
         with open(path, encoding="utf-8") as f:
             entries = [json.loads(line) for line in f]
-        return [e for e in entries if (operation is None or e["operation"] == operation) and (unit is None or e["unit"] == unit)]
+        return [
+            e
+            for e in entries
+            if (operation is None or e["operation"] == operation) and (unit is None or e["unit"] == unit)
+        ]
 
     def unit(self, unit_id, attempts=3, wait=60, clock=None, caps=None):
         clock = clock or Clock()
@@ -354,16 +359,26 @@ class Cli(Fake):
         return [step, "--plugin", self.plugin]
 
     def unit_args(self, unit_id, **extra):
-        argv = self.common("unit") + ["--plan", self.plan_path, "--unit", unit_id, "--out-dir", os.path.join(self.dir, "partials")]
+        argv = self.common("unit") + [
+            "--plan",
+            self.plan_path,
+            "--unit",
+            unit_id,
+            "--out-dir",
+            os.path.join(self.dir, "partials"),
+        ]
         for key, value in extra.items():
             argv += ["--" + key.replace("_", "-"), str(value)]
         return argv
 
     def merge_args(self):
         return self.common("merge") + [
-            "--plan", self.plan_path,
-            "--partials-dir", os.path.join(self.dir, "partials"),
-            "--out", os.path.join(self.dir, "report.json"),
+            "--plan",
+            self.plan_path,
+            "--partials-dir",
+            os.path.join(self.dir, "partials"),
+            "--out",
+            os.path.join(self.dir, "report.json"),
         ]
 
     def report(self):
@@ -377,7 +392,9 @@ class Cli(Fake):
             json.dump({"x": 1}, f)
         out = os.path.join(self.dir, "out", "plan.json")
         with mock.patch.dict(os.environ, {gw.OUTPUT_ENV: outputs}):
-            status, _ = self.run_cli(*self.common("plan"), "--plan-input", plan_input, "--out", out, "--max-parallel", "9")
+            status, _ = self.run_cli(
+                *self.common("plan"), "--plan-input", plan_input, "--out", out, "--max-parallel", "9"
+            )
         self.assertEqual(status, 0)
         with open(out, encoding="utf-8") as f:
             self.assertEqual(json.load(f), PLAN)
@@ -400,7 +417,9 @@ class Cli(Fake):
         self.assertEqual(self.report()["unreadable"], ["b1"])
         with open(outputs, encoding="utf-8") as f:
             lines = f.read().splitlines()
-        self.assertEqual(lines, ["report-artifact=" + config.get("pluginGateway", "artifacts", "report"), 'missing=["b"]'])
+        self.assertEqual(
+            lines, ["report-artifact=" + config.get("pluginGateway", "artifacts", "report"), 'missing=["b"]']
+        )
 
     def test_persistent_75_is_a_partial_not_a_failure(self):
         self.behave(exit={"run-unit:b": [RETRY]})
@@ -427,7 +446,9 @@ class Cli(Fake):
         plan_input = os.path.join(self.dir, "plan-input.json")
         with open(plan_input, "w", encoding="utf-8") as f:
             json.dump({}, f)
-        status, out = self.run_cli(*self.common("plan"), "--plan-input", plan_input, "--out", os.path.join(self.dir, "plan.json"))
+        status, out = self.run_cli(
+            *self.common("plan"), "--plan-input", plan_input, "--out", os.path.join(self.dir, "plan.json")
+        )
         self.assertEqual(status, 1)
         self.assertIn("::error::describe", out)
 

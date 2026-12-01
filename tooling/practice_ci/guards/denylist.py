@@ -19,6 +19,7 @@ The term itself is never printed.
 A text is cut into words of [a-z0-9]; each word, each two adjacent words, and those two written together
 are checked.
 """
+
 import hashlib
 import json
 import re
@@ -28,10 +29,13 @@ from practice_ci.scan_records import NAME_KINDS, LINE
 
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 _GLOB = re.compile(r"[A-Za-z0-9._*?-]+(/[A-Za-z0-9._*?-]+)*")
-_INVALID_LIST = ('invalid the denylist must be {"salt": text, "sha256": [64 lower-case hex, ...], '
-                 '"allowAuthorNames": [64 lower-case hex, ...]}')
-_INVALID_EXEMPT = ('invalid exemptPaths must be [{"glob": path glob whose first segment has no wildcard, '
-                   '"terms": [hex, ...]}]')
+_INVALID_LIST = (
+    'invalid the denylist must be {"salt": text, "sha256": [64 lower-case hex, ...], '
+    '"allowAuthorNames": [64 lower-case hex, ...]}'
+)
+_INVALID_EXEMPT = (
+    'invalid exemptPaths must be [{"glob": path glob whose first segment has no wildcard, "terms": [hex, ...]}]'
+)
 
 
 class Invalid(Exception):

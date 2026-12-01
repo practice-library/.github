@@ -28,7 +28,8 @@ class FakeGh:
         for path, text in (files or {}).items():
             branch = config.get("org", "defaultBranch")
             self.reads[f"repos/{REPO}/contents/{path}?ref={branch}"] = {
-                "content": base64.b64encode(text.encode()).decode()}
+                "content": base64.b64encode(text.encode()).decode()
+            }
 
     def read(self, endpoint):
         if endpoint in self.reads:
@@ -69,7 +70,9 @@ def make_root(consumer_files):
 
 class RenderFailureWritesNothing(unittest.TestCase):
     def test_unpinned_template_makes_zero_writes(self):
-        root = make_root({"w.yml": b"jobs:\n  a:\n    uses: practice-library/.github/.github/workflows/gate.yml@main\n"})
+        root = make_root(
+            {"w.yml": b"jobs:\n  a:\n    uses: practice-library/.github/.github/workflows/gate.yml@main\n"}
+        )
         gh = FakeGh()
         status, _, err = run(["demo"], gh, root)
         self.assertEqual(status, 2)
@@ -92,8 +95,7 @@ class RenderFailureWritesNothing(unittest.TestCase):
     def test_different_case_unpinned_references_make_zero_writes(self):
         org = config.get("org", "name")
         repo = config.get("org", "repo")
-        for owner, repository in ((org.title(), repo), (org, repo.upper()),
-                                  (org.upper(), repo.upper())):
+        for owner, repository in ((org.title(), repo), (org, repo.upper()), (org.upper(), repo.upper())):
             for quote in ("", "'", '"'):
                 for ref in ("main", OTHER):
                     with self.subTest(owner=owner, repository=repository, quote=quote, ref=ref):
@@ -151,11 +153,17 @@ class RenderFailureWritesNothing(unittest.TestCase):
         path = os.path.join(root, config.get("onboarding", "rulesetFile"))
         with open(path) as f:
             valid = json.load(f)
-        invalid = [{"name": "invalid"}, [], dict(valid, name=None),
-                   dict(valid, target="invalid"), dict(valid, conditions=[]),
-                   dict(valid, bypass_actors={}), dict(valid, rules=[None]),
-                   dict(valid, rules=[{"type": "pull_request", "parameters": {}}]),
-                   dict(valid, rules=[{"type": "required_status_checks", "parameters": {}}])]
+        invalid = [
+            {"name": "invalid"},
+            [],
+            dict(valid, name=None),
+            dict(valid, target="invalid"),
+            dict(valid, conditions=[]),
+            dict(valid, bypass_actors={}),
+            dict(valid, rules=[None]),
+            dict(valid, rules=[{"type": "pull_request", "parameters": {}}]),
+            dict(valid, rules=[{"type": "required_status_checks", "parameters": {}}]),
+        ]
         for payload in invalid:
             with self.subTest(payload=payload):
                 with open(path, "w") as f:
@@ -184,10 +192,14 @@ class Apply(unittest.TestCase):
         labels = [w for w in gh.writes if w[1] == f"repos/{REPO}/labels"]
         self.assertEqual(len(labels), 1)
         cfg = config.get("onboarding", "label")
-        self.assertEqual(labels[0][2], (
-            ("-f", f"name={config.get('guards', 'loosenLabel')}"),
-            ("-f", f"color={cfg['color']}"),
-            ("-f", f"description={cfg['description']}")))
+        self.assertEqual(
+            labels[0][2],
+            (
+                ("-f", f"name={config.get('guards', 'loosenLabel')}"),
+                ("-f", f"color={cfg['color']}"),
+                ("-f", f"description={cfg['description']}"),
+            ),
+        )
         self.assertIn(f"@{PIN} # {tag}", out)
         self.assertNotIn(config.get("onboarding", "pinPlaceholder"), out)
         self.assertNotIn(config.get("onboarding", "refPlaceholder"), out)
@@ -224,7 +236,9 @@ class Apply(unittest.TestCase):
     def test_merge_settings_follow_policy(self):
         gh = FakeGh()
         run(["demo"], gh)
-        patches = [[v for _, v in w[2]] for w in gh.writes if w[0] == "PATCH" and ("-F", "allow_auto_merge=true") in w[2]]
+        patches = [
+            [v for _, v in w[2]] for w in gh.writes if w[0] == "PATCH" and ("-F", "allow_auto_merge=true") in w[2]
+        ]
         self.assertEqual(len(patches), 1)
         fields = {v.split("=")[0]: v.split("=")[1] for v in patches[0]}
         self.assertEqual(fields["allow_merge_commit"], "true")

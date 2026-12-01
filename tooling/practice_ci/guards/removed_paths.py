@@ -6,6 +6,7 @@ removed, otherwise "referenced [{path, at}, ...]", or "invalid ...".
 Besides each removed path, every parent directory that no longer exists is looked for, as "dir/" and as
 "dir". A mention must not be preceded by a path character, so "x/a.json" is not "a.json".
 """
+
 import json
 import os
 import re
@@ -40,8 +41,11 @@ def _files(root):
 
 
 def _hits(terms, root, history):
-    patterns = [(t, re.compile(rb"(?<![A-Za-z0-9._/-])" + re.escape(os.fsencode(t)) + rb"(?![A-Za-z0-9_-])"))
-                for t in terms if t]
+    patterns = [
+        (t, re.compile(rb"(?<![A-Za-z0-9._/-])" + re.escape(os.fsencode(t)) + rb"(?![A-Za-z0-9_-])"))
+        for t in terms
+        if t
+    ]
     found = []
     for full in _files(root):
         rel = os.path.relpath(full, root).replace(os.sep, "/")
@@ -82,7 +86,7 @@ def run(env):
         return "invalid the change could not be read"
     root = env["ROOT"]
     terms = _terms(sorted(set(deleted)), root)
-    hits = _hits(terms, root, set(history))[:config.get("git", "reportLimit")]
+    hits = _hits(terms, root, set(history))[: config.get("git", "reportLimit")]
     if not hits:
         return "ok no removed path is mentioned"
     return "referenced " + json.dumps(hits, separators=(",", ":"), ensure_ascii=False)

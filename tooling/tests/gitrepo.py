@@ -1,4 +1,5 @@
 """A throwaway git repository for the tests."""
+
 import os
 import subprocess
 import sys

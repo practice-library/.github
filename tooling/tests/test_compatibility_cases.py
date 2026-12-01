@@ -1,5 +1,6 @@
 """Every shell unit case of the schema-loosening guard (selftest/unit/schema-loosening) must give the same
 line through the Python classifier: the port changes no verdict and no path."""
+
 import glob
 import json
 import os
@@ -25,8 +26,12 @@ class UnitCases(unittest.TestCase):
             with open(path, encoding="utf-8") as f:
                 case = json.load(f)
             env = case["env"]
-            got = compatibility.judge_files(_abs(env.get("OLD_FILE", "")), _abs(env.get("NEW_FILE", "")),
-                                            env.get("TIGHTEN"), env.get("FILE_PATH", ""))
+            got = compatibility.judge_files(
+                _abs(env.get("OLD_FILE", "")),
+                _abs(env.get("NEW_FILE", "")),
+                env.get("TIGHTEN"),
+                env.get("FILE_PATH", ""),
+            )
             want = case["expect"]
             output = case.get("output")
             if got.split(" ")[0] != want or (output is not None and got != output):

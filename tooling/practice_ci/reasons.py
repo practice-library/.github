@@ -14,6 +14,7 @@ flag (reasons.validatorFlag in policy/constants.json) and the exact shape of its
 test doubles in tooling/tests, not yet proven against the binary. parse_errors fails closed: output it
 cannot read is a finding, never a pass.
 """
+
 import argparse
 import json
 import os
@@ -42,16 +43,16 @@ def parse_errors(output):
     if not isinstance(errors, list):
         raise ReasonError("the validator output has no list of errors")
     found = []
-    for e in errors:
-        if not isinstance(e, dict) or not isinstance(e.get("instanceLocation"), str):
+    for item in errors:
+        if not isinstance(item, dict) or not isinstance(item.get("instanceLocation"), str):
             raise ReasonError("an error has no instanceLocation")
-        keyword = e.get("keyword")
+        keyword = item.get("keyword")
         if keyword is None:
-            location = e.get("keywordLocation", e.get("absoluteKeywordLocation"))
+            location = item.get("keywordLocation", item.get("absoluteKeywordLocation"))
             if not isinstance(location, str):
                 raise ReasonError("an error has no keywordLocation")
             keyword = _last_segment(location.split("#", 1)[-1])
-        found.append({"keyword": keyword, "instanceLocation": e["instanceLocation"]})
+        found.append({"keyword": keyword, "instanceLocation": item["instanceLocation"]})
     return found
 
 
@@ -60,8 +61,10 @@ def _at_or_below(location, expected):
 
 
 def holds(errors, expected):
-    return any(e["keyword"] == expected["keyword"] and _at_or_below(e["instanceLocation"], expected["instanceLocation"])
-               for e in errors)
+    return any(
+        e["keyword"] == expected["keyword"] and _at_or_below(e["instanceLocation"], expected["instanceLocation"])
+        for e in errors
+    )
 
 
 def load_reasons(path):
@@ -70,9 +73,14 @@ def load_reasons(path):
     if not isinstance(doc, dict) or not doc:
         raise ReasonError("%s must be a non-empty object of counter-example -> reason" % path)
     for name, r in doc.items():
-        if not (isinstance(r, dict) and set(r) == {"keyword", "instanceLocation"}
-                and isinstance(r["keyword"], str) and r["keyword"]
-                and isinstance(r["instanceLocation"], str) and (r["instanceLocation"] == "" or r["instanceLocation"].startswith("/"))):
+        if not (
+            isinstance(r, dict)
+            and set(r) == {"keyword", "instanceLocation"}
+            and isinstance(r["keyword"], str)
+            and r["keyword"]
+            and isinstance(r["instanceLocation"], str)
+            and (r["instanceLocation"] == "" or r["instanceLocation"].startswith("/"))
+        ):
             raise ReasonError("%s: %s needs exactly a keyword and an instanceLocation (a JSON Pointer)" % (path, name))
     return doc
 
@@ -92,7 +100,9 @@ def check(reasons, files, run):
         elif not holds(errors, reasons[name]):
             want = reasons[name]
             got = ", ".join("%s at %s" % (e["keyword"], e["instanceLocation"] or "(root)") for e in errors)
-            findings.append("%s: expected %s at %s, got %s" % (name, want["keyword"], want["instanceLocation"] or "(root)", got))
+            findings.append(
+                "%s: expected %s at %s, got %s" % (name, want["keyword"], want["instanceLocation"] or "(root)", got)
+            )
     return findings
 
 
@@ -110,6 +120,7 @@ def run_validator(binary, schema, resolve=()):
         if proc.returncode != finding_rc:
             raise ReasonError("the validator could not run on %s: exit %d" % (path, proc.returncode))
         return parse_errors(proc.stdout)
+
     return run
 
 
@@ -130,8 +141,11 @@ def main(argv=None):
             if n.endswith(".json"):
                 full = os.path.join(root, n)
                 files[os.path.relpath(full, args.base)] = full
-    findings = check({k: v for k, v in reasons.items() if k.startswith(prefix + os.sep)}, files,
-                     run_validator(args.validator, args.schema, args.resolve))
+    findings = check(
+        {k: v for k, v in reasons.items() if k.startswith(prefix + os.sep)},
+        files,
+        run_validator(args.validator, args.schema, args.resolve),
+    )
     for f in findings:
         print("::error::" + f)
     print("%d counter-examples, %d wrong" % (len(files), len(findings)))

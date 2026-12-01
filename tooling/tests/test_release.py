@@ -1,3 +1,5 @@
+import contextlib
+import io
 import os
 import tempfile
 import unittest
@@ -38,7 +40,7 @@ class ThisRepository(unittest.TestCase):
         # v3 breaking entries under "Unreleased" were outside the v3.0.0 notes that ADOPTING.md points to.
         with open(os.path.join(release.ROOT, config.get("guards", "changelog")), encoding="utf-8") as f:
             lines = f.read().split("\n")
-        self.assertEqual([l for l in lines if l.lower().startswith("## unreleased")], [])
+        self.assertEqual([x for x in lines if x.lower().startswith("## unreleased")], [])
         for i, line in enumerate(lines):
             if line.startswith("## ") and i > 0:
                 self.assertEqual(lines[i - 1], "", "no blank line before: " + line)
@@ -51,11 +53,13 @@ class ThisRepository(unittest.TestCase):
 
     def test_main_exit_status(self):
         root = tempfile.mkdtemp()
+        tag = config.get("release", "tag")
         with open(os.path.join(root, config.get("guards", "changelog")), "w", encoding="utf-8") as f:
-            f.write(LOG)
-        self.assertEqual(release.main(["v3.0.0"], root=root), 0)
-        self.assertEqual(release.main(["v3.0.1"], root=root), 1)
-        self.assertEqual(release.main([], root=root), 2)
+            f.write(LOG.replace("## v3.0.0", "## " + tag))
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(release.main([tag], root=root), 0)
+            self.assertEqual(release.main([tag + "-other"], root=root), 1)
+            self.assertEqual(release.main([], root=root), 2)
 
 
 if __name__ == "__main__":

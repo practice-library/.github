@@ -1,4 +1,5 @@
 """Exact-head approval receipts (#31, #74). Every REST response is mocked; nothing touches the network."""
+
 import contextlib
 import io
 import json
@@ -40,7 +41,7 @@ class FakeClient:
             return {"head": {"sha": self.head}, "user": {"login": self.author}}
         prefix = "repos/%s/collaborators/" % REPO
         if path.startswith(prefix) and path.endswith("/permission"):
-            login = path[len(prefix):-len("/permission")]
+            login = path[len(prefix) : -len("/permission")]
             return {"permission": "read", "role_name": self.roles.get(login, "read")}
         raise AssertionError("unexpected GET " + path)
 
@@ -134,8 +135,9 @@ class Labels(unittest.TestCase):
         self.assertFalse(any("labels" in p or "events" in p for p in client.paths))
 
     def test_unknown_kind_is_refused(self):
-        self.assertEqual(run(HEAD, [review("maintainer", HEAD)], {"maintainer": "maintain"}, kind="nope").status,
-                         approvals.REFUSED)
+        self.assertEqual(
+            run(HEAD, [review("maintainer", HEAD)], {"maintainer": "maintain"}, kind="nope").status, approvals.REFUSED
+        )
 
 
 class Publication(unittest.TestCase):
@@ -208,7 +210,9 @@ class Rest(unittest.TestCase):
         client = FakeClient(HEAD, [review("maintainer", HEAD)], {"maintainer": "maintain"})
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = approvals.main(["--repo", REPO, "--pr", str(NUMBER), "--kind", "size", "--head", HEAD], client=client)
+            code = approvals.main(
+                ["--repo", REPO, "--pr", str(NUMBER), "--kind", "size", "--head", HEAD], client=client
+            )
         self.assertEqual(code, 0)
         self.assertTrue(out.getvalue().startswith("ok approved by maintainer"))
         out = io.StringIO()
@@ -239,13 +243,24 @@ class Templates(unittest.TestCase):
             (package / "__init__.py").write_text("")
             (package / "approvals.py").write_text('print("ok attacker package")')
             (pr / "sitecustomize.py").write_text('print("ok attacker startup")')
-            env = dict(os.environ, TOOLING=os.path.join(ROOT, "tooling"),
-                       REPO=REPO, NUMBER=str(NUMBER), KIND=CFG["sizeKind"],
-                       HEAD=HEAD, PYTHONPATH=directory)
+            env = dict(
+                os.environ,
+                TOOLING=os.path.join(ROOT, "tooling"),
+                REPO=REPO,
+                NUMBER=str(NUMBER),
+                KIND=CFG["sizeKind"],
+                HEAD=HEAD,
+                PYTHONPATH=directory,
+            )
             env.pop("GH_TOKEN", None)  # Real CLI refuses locally, without a network call.
             result = subprocess.run(
                 ["bash", "-c", self.read("templates", "fragments", "approval-receipt.sh") + "\nmain"],
-                cwd=directory, env=env, text=True, capture_output=True, check=True)
+                cwd=directory,
+                env=env,
+                text=True,
+                capture_output=True,
+                check=True,
+            )
             self.assertTrue(result.stdout.startswith("refused "), result)
             self.assertNotIn("attacker", result.stdout)
 
@@ -255,12 +270,13 @@ class Templates(unittest.TestCase):
         script = 'base=""; head=""' + "\n".join(line[10:] for line in script.splitlines())
         with tempfile.TemporaryDirectory() as directory:
             output = os.path.join(directory, "output")
-            env = dict(os.environ, EVENT="pull_request_review", PR_BASE=OLD,
-                       PR_HEAD=HEAD, GITHUB_OUTPUT=output)
-            subprocess.run(["bash", "-ec", 'git() { echo "$2"; }\n' + script],
-                           env=env, text=True, capture_output=True, check=True)
-            self.assertEqual(Path(output).read_text().splitlines(),
-                             ["none=false", "base=" + OLD, "mb=" + OLD, "head=" + HEAD])
+            env = dict(os.environ, EVENT="pull_request_review", PR_BASE=OLD, PR_HEAD=HEAD, GITHUB_OUTPUT=output)
+            subprocess.run(
+                ["bash", "-ec", 'git() { echo "$2"; }\n' + script], env=env, text=True, capture_output=True, check=True
+            )
+            self.assertEqual(
+                Path(output).read_text().splitlines(), ["none=false", "base=" + OLD, "mb=" + OLD, "head=" + HEAD]
+            )
 
     def test_guard_approval_kinds_come_from_policy(self):
         guard = self.read("templates", ".github", "workflows", "guard.yml")

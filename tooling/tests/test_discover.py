@@ -1,4 +1,5 @@
 """scripts/discover.sh on this repository: every check has JSON targets and fixtures, and no template is a target."""
+
 import json
 import os
 import shutil
@@ -13,8 +14,13 @@ from practice_ci import config
 class DiscoverTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.done = subprocess.run(["bash", os.path.join(ROOT, config.get("self", "discoverScript"))], cwd=ROOT,
-                                  capture_output=True, text=True, check=False)
+        cls.done = subprocess.run(
+            ["bash", os.path.join(ROOT, config.get("self", "discoverScript"))],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         cls.outputs = dict(line.split("=", 1) for line in cls.done.stdout.splitlines())
 
     def test_it_succeeds_and_prints_only_json_outputs(self):

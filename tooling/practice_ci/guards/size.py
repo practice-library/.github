@@ -11,6 +11,7 @@
   LIMIT     the most non-fixture lines that pass, a whole number
 A changed line counts once, as an added line; a renamed file counts by its new path, once.
 """
+
 import json
 import re
 
@@ -72,8 +73,19 @@ def _read_numstat(mb, head):
             i += 2
         path = go.decode_path(path)
         if added == b"-":
-            out = go.git("--literal-pathspecs", "diff", "--text", "--no-textconv", "--no-ext-diff", "--no-color",
-                         "--unified=0", mb, head, "--", path)
+            out = go.git(
+                "--literal-pathspecs",
+                "diff",
+                "--text",
+                "--no-textconv",
+                "--no-ext-diff",
+                "--no-color",
+                "--unified=0",
+                mb,
+                head,
+                "--",
+                path,
+            )
             count, in_hunk = 0, False
             for line in out.split(b"\n"):
                 if line.startswith(b"@@"):

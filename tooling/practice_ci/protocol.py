@@ -14,6 +14,7 @@ Command line (used by templates/fragments/message-extract.sh and message-check.y
   can-record <run-id> <verdict-comments-json-file>
   verdict-id <verdict-comments-json-file>
 """
+
 import hashlib
 import json
 import re
@@ -221,9 +222,14 @@ def find_verdict(comments, authors=None):
             verdict = json.loads(m.group(1))
         except ValueError:
             continue
-        if isinstance(verdict, dict) and verdict.get("status") in STATUSES and isinstance(verdict.get("sha256"), str) \
-                and isinstance(verdict.get("body_sha256"), str) and _DIGEST.fullmatch(verdict["body_sha256"]) \
-                and type(verdict.get("run_id")) is int:
+        if (
+            isinstance(verdict, dict)
+            and verdict.get("status") in STATUSES
+            and isinstance(verdict.get("sha256"), str)
+            and isinstance(verdict.get("body_sha256"), str)
+            and _DIGEST.fullmatch(verdict["body_sha256"])
+            and type(verdict.get("run_id")) is int
+        ):
             if found is None or verdict["run_id"] > found[1]["run_id"]:
                 found = (comment, verdict)
     return found
@@ -252,11 +258,19 @@ def decide(action, actor, author, body_digest, verdict):
     if action == "edited":
         if actor == author:
             return JUDGE, None, None
-        return KEEP_INVALID, TAINTED, "its body was edited by someone other than its author; the author resubmits by editing it"
+        return (
+            KEEP_INVALID,
+            TAINTED,
+            "its body was edited by someone other than its author; the author resubmits by editing it",
+        )
     if verdict is None:
         return KEEP_INVALID, TAINTED, "its body has no stored revision verdict; the author resubmits by editing it"
     if verdict["status"] == TAINTED:
-        return KEEP_INVALID, TAINTED, "its body was edited by someone other than its author; the author resubmits by editing it"
+        return (
+            KEEP_INVALID,
+            TAINTED,
+            "its body was edited by someone other than its author; the author resubmits by editing it",
+        )
     if verdict["sha256"] != body_digest:
         return KEEP_INVALID, TAINTED, "its body changed after it was accepted; the author resubmits by editing it"
     return JUDGE, None, None
@@ -271,15 +285,21 @@ def snapshot_revision(issue):
     edits = issue["userContentEdits"]["nodes"]
     edit = edits[-1] if edits else None
     revision = edit["id"] if edit else issue["createdAt"]
-    fingerprint = digest(json.dumps([issue["body"], revision, issue["lastEditedAt"]],
-                                    ensure_ascii=True).encode("utf-8"))
+    fingerprint = digest(
+        json.dumps([issue["body"], revision, issue["lastEditedAt"]], ensure_ascii=True).encode("utf-8")
+    )
     author = issue["author"]["login"]
     if issue["lastEditedAt"] is None:
         actor = author
     else:
         actor = (edit.get("editor") or {}).get("login") if edit else None
     if actor != author:
-        return fingerprint, KEEP_INVALID, TAINTED, "its current revision has no author edit provenance; the author resubmits by editing it"
+        return (
+            fingerprint,
+            KEEP_INVALID,
+            TAINTED,
+            "its current revision has no author edit provenance; the author resubmits by editing it",
+        )
     return fingerprint, JUDGE, None, None
 
 

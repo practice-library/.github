@@ -1,4 +1,5 @@
 """The classifier's verdicts, in memory: proven-safe, requires-review, invalid, with reasons (#39, #72, #35)."""
+
 import copy
 import hashlib
 import json
@@ -23,6 +24,9 @@ class Verdicts(unittest.TestCase):
         s = schema(properties={"a": {"type": "string"}})
         self.assertEqual(c.classify(s, copy.deepcopy(s))["verdict"], c.PROVEN_SAFE)
 
+    def test_a_schema_version_bump_is_proven_safe(self):
+        self.assertEqual(c.classify(schema(version="3.1.0"), schema(version="3.1.1"))["verdict"], c.PROVEN_SAFE)
+
     def test_reasons_name_the_rule(self):
         r = c.classify(schema(maxItems=3), schema(maxItems=4))
         self.assertEqual(r["reasons"], [{"path": "maxItems", "rule": "maximum-raised"}])
@@ -31,13 +35,23 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(review(schema(**{"x-new": 1}), schema(**{"x-new": 2})), (c.REQUIRES_REVIEW, ["x-new"]))
 
     def test_type_removed_or_widened(self):
-        self.assertEqual(review(schema(properties={"a": {"type": "string"}}), schema(properties={"a": {}}))[0], c.REQUIRES_REVIEW)
-        self.assertEqual(review(schema(properties={"a": {"type": "string"}}),
-                                schema(properties={"a": {"type": ["string", "null"]}}))[0], c.REQUIRES_REVIEW)
+        self.assertEqual(
+            review(schema(properties={"a": {"type": "string"}}), schema(properties={"a": {}}))[0], c.REQUIRES_REVIEW
+        )
+        self.assertEqual(
+            review(
+                schema(properties={"a": {"type": "string"}}), schema(properties={"a": {"type": ["string", "null"]}})
+            )[0],
+            c.REQUIRES_REVIEW,
+        )
 
     def test_type_narrowed_is_safe(self):
-        self.assertEqual(review(schema(properties={"a": {"type": ["string", "null"]}}),
-                                schema(properties={"a": {"type": "string"}}))[0], c.PROVEN_SAFE)
+        self.assertEqual(
+            review(
+                schema(properties={"a": {"type": ["string", "null"]}}), schema(properties={"a": {"type": "string"}})
+            )[0],
+            c.PROVEN_SAFE,
+        )
 
     def test_ref_removed_or_retargeted(self):
         old = schema(properties={"a": {"$ref": "#/$defs/x"}}, **{"$defs": {"x": {"type": "string"}}})
@@ -74,16 +88,22 @@ class Verdicts(unittest.TestCase):
 
     def test_disallow_is_reversing(self):
         pair = ["^a+$", "^a{2,}$"]
-        listed = [{"sha256": hashlib.sha256(json.dumps(pair, separators=(",", ":")).encode()).hexdigest(), "why": "narrower"}]
+        listed = [
+            {"sha256": hashlib.sha256(json.dumps(pair, separators=(",", ":")).encode()).hexdigest(), "why": "narrower"}
+        ]
         d3 = {"$schema": "http://json-schema.org/draft-03/schema#", "disallow": [{"pattern": pair[0]}]}
         d3n = {"$schema": "http://json-schema.org/draft-03/schema#", "disallow": [{"pattern": pair[1]}]}
         self.assertEqual(review(d3, d3n, listed)[0], c.REQUIRES_REVIEW)
 
     def test_reference_under_not_in_the_new_file_only(self):
         pair = ["^a+$", "^a{2,}$"]
-        listed = [{"sha256": hashlib.sha256(json.dumps(pair, separators=(",", ":")).encode()).hexdigest(), "why": "narrower"}]
+        listed = [
+            {"sha256": hashlib.sha256(json.dumps(pair, separators=(",", ":")).encode()).hexdigest(), "why": "narrower"}
+        ]
         old = schema(properties={"a": {"pattern": pair[0]}})
-        new = schema(properties={"a": {"pattern": pair[1]}, "b": {"not": {"$ref": "#/$defs/x"}}}, **{"$defs": {"x": {}}})
+        new = schema(
+            properties={"a": {"pattern": pair[1]}, "b": {"not": {"$ref": "#/$defs/x"}}}, **{"$defs": {"x": {}}}
+        )
         self.assertEqual(review(old, new, listed)[0], c.REQUIRES_REVIEW)
         self.assertEqual(review(old, schema(properties={"a": {"pattern": pair[1]}}), listed), (c.PROVEN_SAFE, []))
 
@@ -99,26 +119,39 @@ class Siblings(unittest.TestCase):
 
     def test_keyword_added_beside_a_reference_under_not_is_review(self):
         base = {"$defs": {"x": {}}, "properties": {"n": {"not": {"$ref": "#/$defs/x"}}}}
-        self.assertEqual(review(schema(**base), schema(propertyNames={"maxLength": 3}, **base)),
-                         (c.REQUIRES_REVIEW, ["propertyNames"]))
-        self.assertEqual(review(schema(properties={}), schema(propertyNames={"maxLength": 3}, properties={})), (c.PROVEN_SAFE, []))
+        self.assertEqual(
+            review(schema(**base), schema(propertyNames={"maxLength": 3}, **base)),
+            (c.REQUIRES_REVIEW, ["propertyNames"]),
+        )
+        self.assertEqual(
+            review(schema(properties={}), schema(propertyNames={"maxLength": 3}, properties={})), (c.PROVEN_SAFE, [])
+        )
 
 
 class AllOfInContext(unittest.TestCase):
     """#72: an allOf that only gains branches at its end accepts nothing more."""
+
     A, B = {"required": ["a"]}, {"required": ["b"]}
 
     def test_appended_branch_is_safe(self):
         self.assertEqual(review(schema(allOf=[self.A]), schema(allOf=[self.A, self.B])), (c.PROVEN_SAFE, []))
 
     def test_inserted_or_reordered_or_shrunk_is_review(self):
-        self.assertEqual(review(schema(allOf=[self.A, self.B]), schema(allOf=[self.A, {"required": ["c"]}, self.B]))[0], c.REQUIRES_REVIEW)
+        self.assertEqual(
+            review(schema(allOf=[self.A, self.B]), schema(allOf=[self.A, {"required": ["c"]}, self.B]))[0],
+            c.REQUIRES_REVIEW,
+        )
         self.assertEqual(review(schema(allOf=[self.A, self.B]), schema(allOf=[self.B, self.A]))[0], c.REQUIRES_REVIEW)
         self.assertEqual(review(schema(allOf=[self.A, self.B]), schema(allOf=[self.A]))[0], c.REQUIRES_REVIEW)
 
     def test_appended_beside_unevaluated_properties_is_review(self):
-        self.assertEqual(review(schema(allOf=[self.A], unevaluatedProperties=False),
-                                schema(allOf=[self.A, self.B], unevaluatedProperties=False)), (c.REQUIRES_REVIEW, ["allOf"]))
+        self.assertEqual(
+            review(
+                schema(allOf=[self.A], unevaluatedProperties=False),
+                schema(allOf=[self.A, self.B], unevaluatedProperties=False),
+            ),
+            (c.REQUIRES_REVIEW, ["allOf"]),
+        )
 
     def test_appended_under_not_is_review(self):
         old = schema(properties={"s": {"not": {"allOf": [self.A]}}})
@@ -131,15 +164,22 @@ class AllOfInContext(unittest.TestCase):
 
 
 class CheckProfile(unittest.TestCase):
-    ROWS = [{"schema": "schema.json", "instances": "examples"},
-            {"schema": "schema.json", "instances": "counter-examples", "expect": "fail", "each": "true"}]
+    ROWS = [
+        {"schema": "schema.json", "instances": "examples"},
+        {"schema": "schema.json", "instances": "counter-examples", "expect": "fail", "each": "true"},
+    ]
 
     def test_unchanged_is_safe(self):
         self.assertEqual(c.classify_check(self.ROWS, copy.deepcopy(self.ROWS))["verdict"], c.PROVEN_SAFE)
 
     def test_any_change_needs_review(self):
-        for mutate in (lambda r: r.pop(), lambda r: r[1].update(expect="pass"), lambda r: r[1].update(schema="x.json"),
-                       lambda r: r[1].pop("each"), lambda r: r.append({"schema": "s", "instances": "i"})):
+        for mutate in (
+            lambda r: r.pop(),
+            lambda r: r[1].update(expect="pass"),
+            lambda r: r[1].update(schema="x.json"),
+            lambda r: r[1].pop("each"),
+            lambda r: r.append({"schema": "s", "instances": "i"}),
+        ):
             new = copy.deepcopy(self.ROWS)
             mutate(new)
             self.assertEqual(c.classify_check(self.ROWS, new)["verdict"], c.REQUIRES_REVIEW)

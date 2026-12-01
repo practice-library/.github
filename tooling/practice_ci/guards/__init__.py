@@ -6,6 +6,7 @@ directories relative to the file. A mutant names a place by JSON Pointer (RFC 69
 {"mutation": "delete"}, {"mutation": "true"} or {"set": <value>}. A mutant that names nothing is an error,
 never a pass.
 """
+
 import argparse
 import copy
 import json
@@ -115,7 +116,9 @@ def run(schema, guards_path, validate):
     examples, counters, mutants, base = load_guards(guards_path)
     verdict, where = judge(validate, schema, examples, counters)
     if verdict != "green":
-        return ["the unmutated schema already gives %s %s; fix the fixtures first" % (verdict, os.path.relpath(where, base))]
+        return [
+            "the unmutated schema already gives %s %s; fix the fixtures first" % (verdict, os.path.relpath(where, base))
+        ]
     findings = []
     for m in mutants:
         label = json.dumps(m, sort_keys=True)
@@ -145,6 +148,7 @@ def subprocess_validator(binary, resolve=()):
                 cmd += ["--resolve", r]
             rc = subprocess.run(cmd + [sp, path], capture_output=True).returncode
         return PASS if rc == 0 else FINDING if rc == finding_rc else ERROR
+
     return validate
 
 

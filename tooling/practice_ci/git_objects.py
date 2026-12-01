@@ -5,6 +5,7 @@ that cannot be read is never judged clean. Paths are read from ``-z`` output (or
 header) and kept exactly: quotes, tabs, newlines and non-ASCII bytes survive. A path that is not UTF-8
 is decoded with surrogateescape so it round-trips.
 """
+
 import re
 import subprocess
 from dataclasses import dataclass
@@ -34,9 +35,11 @@ def decode_text(raw):
 
 # ---- changed paths ---------------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class Change:
     """One entry of ``git diff --name-status -z``. A rename or copy keeps both paths."""
+
     status: str
     path: str
     old_path: str | None = None
@@ -66,7 +69,7 @@ def parse_name_status(raw):
         width = 2 if letter in "RC" else 1
         if i + 1 + width > len(tokens):
             raise GitError("name-status output ends inside an entry")
-        paths = [decode_path(t) for t in tokens[i + 1:i + 1 + width]]
+        paths = [decode_path(t) for t in tokens[i + 1 : i + 1 + width]]
         if width == 2:
             changes.append(Change(letter, paths[1], paths[0], score))
         else:
@@ -76,8 +79,7 @@ def parse_name_status(raw):
 
 
 def diff_changes(base, head, *, renames=True, diff_filter=None, pathspecs=(), cwd=None):
-    args = ["--literal-pathspecs", "diff", "--name-status", "-z", "--no-ext-diff",
-            "-M" if renames else "--no-renames"]
+    args = ["--literal-pathspecs", "diff", "--name-status", "-z", "--no-ext-diff", "-M" if renames else "--no-renames"]
     if diff_filter:
         args.append("--diff-filter=" + diff_filter)
     args += [base, head]
@@ -87,6 +89,7 @@ def diff_changes(base, head, *, renames=True, diff_filter=None, pathspecs=(), cw
 
 
 # ---- objects by id ---------------------------------------------------------------------------------
+
 
 def blob_oid(rev, path, *, cwd=None):
     """The object id of the blob at ``path`` in ``rev``; GitError when there is none."""
@@ -104,6 +107,7 @@ def commits_in_range(base, head, *, cwd=None):
 
 
 # ---- commits ---------------------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class Commit:
@@ -169,6 +173,7 @@ def read_commits(base, head, *, cwd=None):
 
 # ---- added lines -----------------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class AddedLine:
     path: str
@@ -190,7 +195,7 @@ def unquote_diff_path(raw):
     while True:
         if pos >= len(raw):
             raise GitError("a quoted diff path is not closed")
-        if raw[pos:pos + 1] == b'"':
+        if raw[pos : pos + 1] == b'"':
             return decode_path(bytes(out))
         m = _C_PART.match(raw, pos)
         if not m:
@@ -216,8 +221,19 @@ def added_lines(base, head, *, cwd=None):
     The diff is taken with --no-renames (a moved file's every line is read at its new path), --text and
     --no-textconv (no .gitattributes can hide a line). A ``+++ `` line is a file header only between
     ``diff --git`` and the first ``@@``; inside a hunk it is an added line starting with ``++``."""
-    out = git("diff", "--text", "--no-textconv", "--no-ext-diff", "--no-color", "--no-prefix",
-              "--no-renames", "--unified=0", base, head, cwd=cwd)
+    out = git(
+        "diff",
+        "--text",
+        "--no-textconv",
+        "--no-ext-diff",
+        "--no-color",
+        "--no-prefix",
+        "--no-renames",
+        "--unified=0",
+        base,
+        head,
+        cwd=cwd,
+    )
     path, lineno, in_header = None, 0, False
     found = []
     for line in out.split(b"\n"):

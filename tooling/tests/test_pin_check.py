@@ -1,5 +1,6 @@
 """Runs templates/fragments/pin-check.sh with a stand-in for yq that reads JSON (JSON is YAML), so the
 test needs no download. The unit cases under selftest/unit/pin-check run the same fragment with the real yq."""
+
 import os
 import stat
 import subprocess
@@ -8,8 +9,12 @@ import unittest
 
 from tooling.practice_ci import config
 
-FRAGMENT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                        "templates", "fragments", "pin-check.sh")
+FRAGMENT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "templates",
+    "fragments",
+    "pin-check.sh",
+)
 ORG = "practice-library"
 PINNED = "c" * 40
 GOOD = f"{ORG}/.github/.github/workflows/gate.yml@{PINNED}"
@@ -75,8 +80,9 @@ class PinCheck(unittest.TestCase):
 
     def main(self):
         env = dict(os.environ, ROOT=self.root, ORG=ORG, YQ=self.yq)
-        done = subprocess.run(["bash", "-c", 'source "$1"; main', "x", self.lib], env=env,
-                              capture_output=True, text=True)
+        done = subprocess.run(
+            ["bash", "-c", 'source "$1"; main', "x", self.lib], env=env, capture_output=True, text=True
+        )
         return done.stdout.strip()
 
     def test_plain_pinned_workflow_is_ok(self):

@@ -4,6 +4,7 @@ A record is {kind, path, commit, line, payload}. The kind comes from the reader 
 (an added line, an added path, a name, a message line); it is never inferred from the payload text, so
 no line of a message or a file can pose as another kind of record.
 """
+
 import re
 from dataclasses import dataclass
 

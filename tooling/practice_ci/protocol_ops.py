@@ -2,6 +2,7 @@
 
 Every limit, label, URL and marker comes from policy/constants.json (key "protocol") through config.
 """
+
 import hashlib
 import json
 import os
@@ -21,6 +22,7 @@ class ApiError(Exception):
 
 def urllib_transport(timeout):
     """A transport: (method, url, headers, body) -> (status, headers, bytes). 304 is a result."""
+
     def send(method, url, headers, body):
         req = urllib.request.Request(url, data=body, headers=headers, method=method)
         try:
@@ -30,6 +32,7 @@ def urllib_transport(timeout):
             if err.code == 304:
                 return 304, dict(err.headers), b""
             raise ApiError("%s %s -> HTTP %d" % (method, url, err.code)) from err
+
     return send
 
 
@@ -75,8 +78,7 @@ class Client:
         return url + "?" + urllib.parse.urlencode(params, safe=":,") if params else url
 
     def write(self, method, path, payload):
-        status, _, data = self.transport(method, self.url(path), self._headers(),
-                                         json.dumps(payload).encode("utf-8"))
+        status, _, data = self.transport(method, self.url(path), self._headers(), json.dumps(payload).encode("utf-8"))
         return json.loads(data) if data else None
 
     def get_all(self, path, params=None, conditional=False):
@@ -121,6 +123,7 @@ class Client:
 
 # ---- label reconciliation -------------------------------------------------------------------
 
+
 def sync_labels(client, repo, catalog=None):
     """Create missing labels; fix name case, colour and description of existing ones.
 
@@ -134,16 +137,22 @@ def sync_labels(client, repo, catalog=None):
         if cur is None:
             client.write("POST", "/repos/%s/labels" % repo, want)
             actions.append(("create", want["name"]))
-        elif (cur["name"] != want["name"] or cur["color"].lower() != want["color"]
-              or (cur.get("description") or "") != want["description"]):
-            client.write("PATCH", "/repos/%s/labels/%s" % (repo, urllib.parse.quote(cur["name"], safe="")),
-                         {"new_name": want["name"], "color": want["color"],
-                          "description": want["description"]})
+        elif (
+            cur["name"] != want["name"]
+            or cur["color"].lower() != want["color"]
+            or (cur.get("description") or "") != want["description"]
+        ):
+            client.write(
+                "PATCH",
+                "/repos/%s/labels/%s" % (repo, urllib.parse.quote(cur["name"], safe="")),
+                {"new_name": want["name"], "color": want["color"], "description": want["description"]},
+            )
             actions.append(("update", want["name"]))
     return actions
 
 
 # ---- routing and revision verification --------------------------------------------------------
+
 
 def label_names(issue):
     return [lab["name"] for lab in issue.get("labels", [])]
@@ -152,7 +161,7 @@ def label_names(issue):
 def route(issue, cfg):
     """The repositories a message is addressed to, from its to: labels."""
     prefix = cfg["prefixes"]["to"]
-    return [n[len(prefix):] for n in label_names(issue) if n.startswith(prefix)]
+    return [n[len(prefix) :] for n in label_names(issue) if n.startswith(prefix)]
 
 
 def body_digest(body):
@@ -181,6 +190,7 @@ def verify(client, repo, issue, app_login=None):
 
 # ---- polling ---------------------------------------------------------------------------------
 
+
 def poll(client, repo, me, app_login=None, since=None):
     """Open request messages addressed to `me` in `repo` whose body is the accepted revision.
 
@@ -190,8 +200,9 @@ def poll(client, repo, me, app_login=None, since=None):
     cfg = client.cfg
     prefixes = cfg["prefixes"]
     params = {
-        "labels": ",".join([prefixes["kind"] + cfg["poll"]["kind"], prefixes["to"] + me,
-                            prefixes["state"] + cfg["poll"]["state"]]),
+        "labels": ",".join(
+            [prefixes["kind"] + cfg["poll"]["kind"], prefixes["to"] + me, prefixes["state"] + cfg["poll"]["state"]]
+        ),
         "state": "open",
     }
     if since:
@@ -201,8 +212,9 @@ def poll(client, repo, me, app_login=None, since=None):
         issues = client.get_all("/repos/%s/issues" % repo, params, conditional=True)
         if issues is None:
             return None
-        return [i for i in issues
-                if "pull_request" not in i and me in route(i, cfg) and verify(client, repo, i, app_login)]
+        return [
+            i for i in issues if "pull_request" not in i and me in route(i, cfg) and verify(client, repo, i, app_login)
+        ]
     except Exception:
         client.etags = previous_etags
         raise

@@ -166,6 +166,63 @@
       "bin": "jsonschema-17.2.1-linux-x86_64/bin/jsonschema",
       "findingExitCode": 2,
       "expectInput": "expect"
+    },
+    "ruff": {
+      "version": "0.17.6",
+      "url": "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "94b33791f48cd54ab35ad673a443a5c001d3e6d87effeaba9899070b700d45f3",
+      "archive": "tar.gz",
+      "bin": "ruff-x86_64-unknown-linux-gnu/ruff"
+    },
+    "shellcheck": {
+      "version": "0.11.0",
+      "url": "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz",
+      "sha256": "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198",
+      "archive": "tar.xz",
+      "bin": "shellcheck-v0.11.0/shellcheck"
+    },
+    "actionlint": {
+      "version": "1.7.12",
+      "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+      "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+      "archive": "tar.gz",
+      "bin": "actionlint"
+    },
+    "mypy": {
+      "version": "2.4.1",
+      "sha256": "a20ff6cd2af7a670c64f089bfa5fbcebe8ff3bf896c5e6ac7c9862c7960e4494",
+      "requires": [
+        {
+          "name": "ast-serialize",
+          "version": "0.13.1",
+          "sha256": "9f99786e0d62082a5b121b3437f3167562133711df22128de1e9886f57f0b226"
+        },
+        {
+          "name": "librt",
+          "version": "0.17.0",
+          "sha256": "afa8a6a1916f155e6f35c48d6cb547849af79e07060e36b6aaec1d1c63dc3c7e"
+        },
+        {
+          "name": "mypy_extensions",
+          "version": "1.2.0",
+          "sha256": "993e7a20aa5671eb41a7132cf555af30062da99729601601b9a8382b11cae768"
+        },
+        {
+          "name": "pathspec",
+          "version": "1.1.1",
+          "sha256": "a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189"
+        },
+        {
+          "name": "typing_extensions",
+          "version": "4.16.0",
+          "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+        }
+      ]
+    },
+    "coverage": {
+      "version": "7.18.0",
+      "sha256": "d1a1a25e4b1090df14e09d75f6d9d72540533861ddc1c42e496aa00a92a49155",
+      "requires": []
     }
   },
   "leakScan": {
@@ -230,7 +287,8 @@
       "removed-paths",
       "release-note",
       "schema-loosening",
-      "size"
+      "size",
+      "quality"
     ],
     "discoverScript": "scripts/discover.sh",
     "unitScript": "scripts/unit.sh",
@@ -262,7 +320,8 @@
       "/rulesets/",
       "spec/node/schema.json"
     ],
-    "mutantsScript": "scripts/mutants.sh"
+    "mutantsScript": "scripts/mutants.sh",
+    "qualityScript": "scripts/quality.sh"
   },
   "render": {
     "script": "scripts/render.sh",
@@ -636,5 +695,8 @@
         "guards": "guards.json"
       }
     ]
+  },
+  "quality": {
+    "coverageFloor": 83
   }
 }

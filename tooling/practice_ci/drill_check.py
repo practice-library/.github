@@ -8,6 +8,7 @@ type or an unreadable timestamp is a finding, not a crash.
 
 Exit status: 0 when every report is consistent, 1 when any has a finding, 2 on a usage or read error.
 """
+
 import datetime
 import json
 import re
@@ -106,7 +107,12 @@ def _check_verdict(report, numbers):
     if report["withinObjective"] != expected:
         return [
             "withinObjective: is %s but scaledMttdMs %d against objectiveMs %d makes it %s"
-            % (str(report["withinObjective"]).lower(), numbers["scaledMttdMs"], numbers["objectiveMs"], str(expected).lower())
+            % (
+                str(report["withinObjective"]).lower(),
+                numbers["scaledMttdMs"],
+                numbers["objectiveMs"],
+                str(expected).lower(),
+            )
         ]
     return []
 

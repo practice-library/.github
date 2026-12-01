@@ -5,11 +5,12 @@ on:
   pull_request_target:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     branches: [main]
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 jobs:
   automerge:
+    permissions:
+      contents: write
+      pull-requests: write
     uses: ./.github/workflows/automerge.yml
     with:
       trusted-authors: '["practice-library[bot]"]'

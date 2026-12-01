@@ -1,4 +1,5 @@
 """One JSON result per check, and the exit code it maps to."""
+
 import json
 from dataclasses import dataclass, field
 

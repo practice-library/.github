@@ -11,7 +11,9 @@ LAUNCHER = os.path.join(ROOT, config.get("tooling", "launcher"))
 
 
 def launch(*args, cwd=None, env=None):
-    return subprocess.run(["python3", "-I", LAUNCHER, *args], capture_output=True, text=True, cwd=cwd, env=env, check=False)
+    return subprocess.run(
+        ["python3", "-I", LAUNCHER, *args], capture_output=True, text=True, cwd=cwd, env=env, check=False
+    )
 
 
 class ResultTest(unittest.TestCase):

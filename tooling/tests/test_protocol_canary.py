@@ -1,4 +1,5 @@
 """Execute the canary shell with asynchronous fake verdicts, without network."""
+
 import os
 from pathlib import Path
 import re
@@ -17,13 +18,16 @@ class Canary(unittest.TestCase):
         source = TEMPLATE.read_text()
         values = config.load()
         values['protocol']['poll']['kind'] = 'custom-kind'
-        values['protocol']['canary'].update(specVersion='custom-spec', messageType='custom-type',
-                                            protocolVersion='custom-protocol')
+        values['protocol']['canary'].update(
+            specVersion='custom-spec', messageType='custom-type', protocolVersion='custom-protocol'
+        )
+
         def expand(match):
             value = values
             for key in match[1].split('.'):
                 value = value[key]
             return str(value)
+
         source = re.sub(r'@@([\w.]+)@@', expand, source)
         env = dict(os.environ, GH_TOKEN='test', REPO='example/test', RUN='test')
         env_block = source.split('          PREFIX: ', 1)[1].split('        run: |', 1)[0]
@@ -32,8 +36,9 @@ class Canary(unittest.TestCase):
             key, value = line.split(': ', 1)
             env[key] = value.strip("'")
         self.assertEqual(env['KIND_LABEL'], values['protocol']['prefixes']['kind'] + 'custom-kind')
-        self.assertEqual([env[k] for k in ('SPEC_VERSION', 'TYPE', 'PROTOCOL')],
-                         ['custom-spec', 'custom-type', 'custom-protocol'])
+        self.assertEqual(
+            [env[k] for k in ('SPEC_VERSION', 'TYPE', 'PROTOCOL')], ['custom-spec', 'custom-type', 'custom-protocol']
+        )
         script = textwrap.dedent(source.split('        run: |\n', 1)[1])
         with tempfile.TemporaryDirectory() as tmp:
             env.update(PATH=tmp + os.pathsep + env['PATH'], TRACE=tmp + '/trace')
@@ -58,8 +63,7 @@ elif 'PATCH' not in a:
             sleep = Path(tmp) / 'sleep'
             sleep.write_text('#!/bin/sh\nexit 0\n')
             sleep.chmod(0o755)
-            result = subprocess.run(['bash', '-c', script], env=env, capture_output=True,
-                                    text=True, timeout=10)
+            result = subprocess.run(['bash', '-c', script], env=env, capture_output=True, text=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
             trace = Path(env['TRACE']).read_text()
             self.assertGreaterEqual(trace.count("'repos/example/test/issues/1',"), 3)
