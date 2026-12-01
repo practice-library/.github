@@ -69,6 +69,10 @@
         },
         "sha": {
           "$ref": "#/$defs/sha1"
+        },
+        "//": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
