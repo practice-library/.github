@@ -22,7 +22,7 @@ jobs:
           mkdir dist
           git archive --format=tar.gz --prefix="${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}/" -o "dist/${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}.tar.gz" "${GITHUB_REF_NAME}"
       - id: attest
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2, E16 source: paper PUBFRONT-REL-1 v1a section 2(a)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2 E16 source: paper PUBFRONT-REL-1 v1b section 2(a)
         with:
           subject-path: dist/*.tar.gz
       - name: Create the release with the archive and its provenance bundle

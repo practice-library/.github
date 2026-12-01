@@ -149,12 +149,12 @@
     },
     "codeql": {
       "repo": "github/codeql-action",
-      "version": "v4.39.5",
+      "version": "v4.39.5 E16 source: paper PUBFRONT-REL-1 v1b section 2(a)",
       "sha": "915412ff23e8b7659517e607487dbeae018f2934"
     },
     "attestBuildProvenance": {
       "repo": "actions/attest-build-provenance",
-      "version": "v4.2.2",
+      "version": "v4.2.2 E16 source: paper PUBFRONT-REL-1 v1b section 2(a)",
       "sha": "4d101475d8b20a2381f78447822ac1eab6504dd8"
     }
   },

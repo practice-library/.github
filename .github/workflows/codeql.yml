@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, E16 source: paper PUBFRONT-REL-1 v1a section 2(a)
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5, E16 source: paper PUBFRONT-REL-1 v1a section 2(a)
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5 E16 source: paper PUBFRONT-REL-1 v1b section 2(a)
         with:
           languages: actions
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5, E16 source: paper PUBFRONT-REL-1 v1a section 2(a)
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5 E16 source: paper PUBFRONT-REL-1 v1b section 2(a)
