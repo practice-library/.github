@@ -8,6 +8,8 @@ Please report security problems privately through GitHub's private vulnerability
 2. Choose **Report a vulnerability**.
 3. Describe what you found and how to reproduce it.
 
+You can also open the report form for this repository directly: https://github.com/practice-library/.github/security/advisories/new
+
 Only the maintainers see the report. We will work with you on a fix in a private advisory and credit you when it is published, unless you would rather not be named.
 
 ## What counts
