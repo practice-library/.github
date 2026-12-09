@@ -1,6 +1,9 @@
 {
   "examples": "examples",
-  "counter-examples": "counter-examples",
+  "counter-examples": [
+    "counter-examples",
+    "fixtures/counter-examples"
+  ],
   "mutants": [
     {
       "pointer": "/$defs/robots/allOf/0",
