@@ -9,6 +9,40 @@
     "finishedAt": "2026-10-31T12:03:00Z"
   },
   "requests": 500,
+  "fetches": [
+    {
+      "url": "https://docs.example.com/robots.txt",
+      "kind": "robots",
+      "httpStatus": 200,
+      "bytes": 0,
+      "redirects": [],
+      "startedAt": "2026-10-31T12:00:30Z"
+    },
+    {
+      "url": "https://docs.example.com/pricing",
+      "kind": "page",
+      "httpStatus": 200,
+      "bytes": 0,
+      "redirects": [],
+      "startedAt": "2026-10-31T12:01:00Z"
+    },
+    {
+      "url": "https://docs.example.com/limits",
+      "kind": "page",
+      "httpStatus": 200,
+      "bytes": 0,
+      "redirects": [],
+      "startedAt": "2026-10-31T12:01:05Z"
+    },
+    {
+      "url": "https://docs.example.com/plans",
+      "kind": "page",
+      "httpStatus": 429,
+      "bytes": 0,
+      "redirects": [],
+      "startedAt": "2026-10-31T12:01:10Z"
+    }
+  ],
   "robots": [
     {
       "host": "docs.example.com",

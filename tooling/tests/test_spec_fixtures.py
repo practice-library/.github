@@ -57,7 +57,7 @@ class SpecFixtures(unittest.TestCase):
             {"schemaVersion": 1, "graph": "vendors/example", "commit": "0" * 40,
              "run": {"id": 1, "url": "https://github.com/practice-library/graphs/actions/runs/1",
                      "startedAt": "2026-10-31T12:00:00Z", "finishedAt": "2026-10-31T12:03:00Z"},
-             "requests": 1, "robots": [rec], "results": [],
+             "requests": 1, "fetches": [], "robots": [rec], "results": [],
              "aborted": {"reason": "x"}})
 
     def test_every_5xx_is_unreachable_and_never_allowed(self):

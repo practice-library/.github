@@ -9,6 +9,16 @@
     "finishedAt": "2026-10-31T12:03:00Z"
   },
   "requests": 1,
+  "fetches": [
+    {
+      "url": "https://docs.example.com/robots.txt",
+      "kind": "robots",
+      "httpStatus": 499,
+      "bytes": 0,
+      "redirects": [],
+      "startedAt": "2026-10-31T12:00:30Z"
+    }
+  ],
   "robots": [
     {
       "host": "docs.example.com",

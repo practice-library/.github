@@ -97,6 +97,22 @@
     {
       "pointer": "/$defs/time/pattern",
       "set": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?Z$"
+    },
+    {
+      "pointer": "/required/5",
+      "mutation": "delete"
+    },
+    {
+      "pointer": "/$defs/fetch/additionalProperties",
+      "mutation": "delete"
+    },
+    {
+      "pointer": "/$defs/fetch/properties/kind/enum",
+      "set": [
+        "robots",
+        "page",
+        "sitemap"
+      ]
     }
   ]
 }

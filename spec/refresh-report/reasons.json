@@ -39,6 +39,14 @@
     "keyword": "required",
     "instanceLocation": ""
   },
+  "counter-examples/fetch-unknown-field.json": {
+    "keyword": "additionalProperties",
+    "instanceLocation": "/fetches/1"
+  },
+  "counter-examples/fetch-unknown-kind.json": {
+    "keyword": "enum",
+    "instanceLocation": "/fetches/0/kind"
+  },
   "counter-examples/future-version.json": {
     "keyword": "const",
     "instanceLocation": "/schemaVersion"
@@ -46,6 +54,10 @@
   "counter-examples/graph-without-vendor.json": {
     "keyword": "pattern",
     "instanceLocation": "/graph"
+  },
+  "counter-examples/missing-fetches.json": {
+    "keyword": "required",
+    "instanceLocation": ""
   },
   "counter-examples/no-robots-record.json": {
     "keyword": "required",
