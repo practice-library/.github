@@ -1,0 +1,8 @@
+{
+  "expect": "ok",
+  "output": "ok github-v4.0.1",
+  "env": {
+    "REPO": "practice-library/...github",
+    "TAG": "v4.0.1"
+  }
+}
