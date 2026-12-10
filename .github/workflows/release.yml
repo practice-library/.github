@@ -18,13 +18,35 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the release archive from the tag
+        id: build
+        env:
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
+          # main: prints "ok <name>", the release archive's base name (the file is <name>.tar.gz, its top folder
+          # <name>/), or "error <why>". REPO is the repository (owner/name or name) and TAG the release tag.
+          # The name is the repository name without any leading dots, then "-" and the tag, so it never starts
+          # with a dot: a dotfile is skipped by a shell glob, and a repository named .github would otherwise
+          # produce an archive that dist/*.tar.gz does not match.
+          main() {
+            local repo="${REPO#*/}"
+            while [ "${repo#.}" != "$repo" ]; do repo="${repo#.}"; done
+            [ -n "$repo" ] || { echo "error repository name is empty after removing leading dots"; return 0; }
+            [ -n "${TAG:-}" ] || { echo "error the tag is empty"; return 0; }
+            echo "ok $repo-$TAG"
+          }
+          # The one archive name: never starts with a dot, so the upload loop's glob matches the file.
+          out="$(main)"
+          [ "${out%% *}" = ok ] || { echo "::error::${out#error }"; exit 1; }
+          NAME="${out#ok }"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
           mkdir dist
-          git archive --format=tar.gz --prefix="${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}/" -o "dist/${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}.tar.gz" "${GITHUB_REF_NAME}"
+          git archive --format=tar.gz --prefix="$NAME/" -o "dist/$NAME.tar.gz" "$TAG"
       - id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2, E16 source: upstream release tag
         with:
-          subject-path: dist/*.tar.gz
+          subject-path: dist/${{ steps.build.outputs.name }}.tar.gz
       - name: Create the release with the archive and its provenance bundle
         env:
           RELEASE_TOKEN: ${{ github.token }}
@@ -35,12 +57,15 @@ jobs:
           set -euo pipefail
           # steps.attest.outputs.bundle-path is the attestation bundle, attached as .intoto.jsonl
           cp "$BUNDLE" provenance.intoto.jsonl
+          shopt -s nullglob
+          ARCHIVES=(dist/*.tar.gz)
+          [ "${#ARCHIVES[@]}" -gt 0 ] || { echo "::error::no archive matches dist/*.tar.gz; nothing to upload"; exit 1; }
           # A draft takes its assets first and is published last, so a failed upload never leaves a public release without them.
           BODY=$(jq -n --arg t "$GITHUB_REF_NAME" '{tag_name:$t,name:$t,draft:true}')
           R=$(curl -fsS -X POST -H "Authorization: Bearer $RELEASE_TOKEN" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" -d "$BODY" "$API/repos/$REPO/releases")
           U=$(printf '%s' "$R" | jq -r .upload_url | sed 's/{.*//')
           ID=$(printf '%s' "$R" | jq -r .id)
-          for F in dist/*.tar.gz provenance.intoto.jsonl; do
+          for F in "${ARCHIVES[@]}" provenance.intoto.jsonl; do
             N=$(basename "$F")
             curl -fsS -X POST -H "Authorization: Bearer $RELEASE_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$F" "$U?name=$N"
           done

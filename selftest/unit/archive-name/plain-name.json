@@ -1,0 +1,8 @@
+{
+  "expect": "ok",
+  "output": "ok graphs-v4.0.1",
+  "env": {
+    "REPO": "practice-library/graphs",
+    "TAG": "v4.0.1"
+  }
+}
