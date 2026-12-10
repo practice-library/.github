@@ -2,6 +2,15 @@
 
 One line per change to the surface other repositories depend on. A rename or removal is breaking; an added optional input is not.
 
+## v4.0.0
+
+Breaking change: a refresh report without `fetches` now fails the schema.
+
+- API changes: spec/refresh-report/schema.json: a report must carry `fetches`, every request the run made in the order it was made (robots.txt first, then pages), each with `url`, `kind` (`robots` or `page`), `bytes`, `redirects` and `startedAt`, and `httpStatus` unless the request ended in a network error. Any other field in a fetch still fails. The shape is the one in practice-library/graphs spec/refresh-report/schema.json, which carries the same field until a release holds it.
+- Enforcement changes: none in the checks; a refresh report without `fetches` no longer validates.
+- Permissions and downloads: none.
+- Consumer steps: a repository that pins the refresh-report schema repins to the v4.0.0 commit once released, and its report generator writes `fetches`; a report written before that, with no `fetches`, fails the repinned schema.
+
 ## v3.1.0
 
 Additive. One schema change, reviewed as a loosening: the `schema-loosening` check passes only after a maintainer who is neither the author nor a bot approves the exact head; the `schema-loosening-approved` label only re-runs the check.

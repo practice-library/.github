@@ -43,6 +43,20 @@ class SpecFixtures(unittest.TestCase):
                      for f in glob.glob(_spec(name, "counter-examples", "*.json"))}
             self.assertEqual(reasons.check(table, files, lambda p: v.errors(_load(p))), [], name)
 
+    FETCHES_FIXTURES = {
+        "missing-fetches.json": ("required", ""),
+        "fetch-unknown-kind.json": ("enum", "/fetches/0/kind"),
+        "fetch-unknown-field.json": ("additionalProperties", "/fetches/1"),
+    }
+
+    def test_fetches_counter_examples_fail_for_their_named_reason(self):
+        v = Validator(_load(_spec("refresh-report", "schema.json")))
+        folder = _spec("refresh-report", "fixtures", "counter-examples")
+        self.assertEqual(sorted(os.listdir(folder)), sorted(self.FETCHES_FIXTURES))
+        for name, (keyword, where) in self.FETCHES_FIXTURES.items():
+            found = [(e["keyword"], e["instanceLocation"]) for e in v.errors(_load(os.path.join(folder, name)))]
+            self.assertEqual(found, [(keyword, where)], name)
+
     def test_every_guard_mutant_is_caught(self):
         for name in SPECS:
             findings = guards.run(_load(_spec(name, "schema.json")), _spec(name, "guards.json"), _validate)
@@ -57,7 +71,7 @@ class SpecFixtures(unittest.TestCase):
             {"schemaVersion": 1, "graph": "vendors/example", "commit": "0" * 40,
              "run": {"id": 1, "url": "https://github.com/practice-library/graphs/actions/runs/1",
                      "startedAt": "2026-10-31T12:00:00Z", "finishedAt": "2026-10-31T12:03:00Z"},
-             "requests": 1, "robots": [rec], "results": [],
+             "requests": 1, "fetches": [], "robots": [rec], "results": [],
              "aborted": {"reason": "x"}})
 
     def test_every_5xx_is_unreachable_and_never_allowed(self):

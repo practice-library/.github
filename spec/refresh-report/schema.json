@@ -10,6 +10,7 @@
     "commit",
     "run",
     "requests",
+    "fetches",
     "robots",
     "results"
   ],
@@ -57,7 +58,15 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 200,
-      "description": "Every request the run made, robots.txt included; never more than maxRequestsPerRun in policy/sources.json."
+      "description": "Every request the run made, robots.txt included, redirect hops not counted: the length of fetches, and never more than maxRequestsPerRun in policy/sources.json (scripts/report-check.py compares it with the policy; this schema only bounds it)."
+    },
+    "fetches": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/fetch"
+      },
+      "description": "Every request in the order it was made: robots.txt first, then pages. scripts/report-check.py checks the order, the hosts, the per-host counts and the sizes against policy/sources.json."
     },
     "robots": {
       "type": "array",
@@ -324,6 +333,52 @@
           }
         }
       ]
+    },
+    "fetch": {
+      "type": "object",
+      "required": [
+        "url",
+        "kind",
+        "bytes",
+        "redirects",
+        "startedAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "$ref": "#/$defs/url",
+          "description": "The URL requested, before redirects."
+        },
+        "kind": {
+          "enum": [
+            "robots",
+            "page"
+          ]
+        },
+        "httpStatus": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599,
+          "description": "Of the final response; absent after a network error."
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000,
+          "description": "Bytes read from the final response body, counted while streaming; the fetcher stops reading at the host's maxBytes."
+        },
+        "redirects": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/url"
+          },
+          "description": "Every URL the request was redirected to, in order; the last is the final URL. Each is on a listed host."
+        },
+        "startedAt": {
+          "$ref": "#/$defs/time"
+        }
+      }
     }
   },
   "allOf": [
