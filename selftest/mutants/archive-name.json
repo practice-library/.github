@@ -1,0 +1,27 @@
+[
+  {
+    "name": "leading-dot-kept",
+    "find": "while [ \"${repo#.}\" != \"$repo\" ]; do repo=\"${repo#.}\"; done",
+    "replace": "true"
+  },
+  {
+    "name": "only-one-dot-stripped",
+    "find": "while [ \"${repo#.}\" != \"$repo\" ]; do repo=\"${repo#.}\"; done",
+    "replace": "if [ \"${repo#.}\" != \"$repo\" ]; then repo=\"${repo#.}\"; fi"
+  },
+  {
+    "name": "owner-kept",
+    "find": "local repo=\"${REPO#*/}\"",
+    "replace": "local repo=\"$REPO\""
+  },
+  {
+    "name": "empty-name-accepted",
+    "find": "[ -n \"$repo\" ] || {",
+    "replace": "[ -n \"x$repo\" ] || {"
+  },
+  {
+    "name": "empty-tag-accepted",
+    "find": "[ -n \"${TAG:-}\" ] || {",
+    "replace": "[ -n \"x${TAG:-}\" ] || {"
+  }
+]

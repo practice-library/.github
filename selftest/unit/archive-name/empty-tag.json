@@ -1,0 +1,8 @@
+{
+  "expect": "error",
+  "output": "error the tag is empty",
+  "env": {
+    "REPO": "practice-library/graphs",
+    "TAG": ""
+  }
+}
