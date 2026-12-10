@@ -1,0 +1,8 @@
+{
+  "expect": "error",
+  "output": "error repository name is empty after removing leading dots",
+  "env": {
+    "REPO": "practice-library/..",
+    "TAG": "v1.0.0"
+  }
+}
