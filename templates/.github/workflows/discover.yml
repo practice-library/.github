@@ -9,6 +9,10 @@ on:
         description: 'The check to discover targets for: one of @@gen:checkids@@.'
         type: string
         required: true
+      runs_on:
+        description: 'The runs-on value of every job, as JSON: a string such as the default, or a list of labels for a self-hosted runner. A calling job cannot set runs-on of a reusable workflow, so the caller passes it here.'
+        type: string
+        default: '@@json:runner.image@@'
     outputs:
       targets:
         description: JSON array for strategy.matrix.include.
@@ -18,7 +22,7 @@ permissions:
 jobs:
   list:
     name: discover
-    runs-on: @@runner.image@@
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: @@runner.timeoutMinutes@@
     outputs:
       targets: ${{ steps.list.outputs.targets }}

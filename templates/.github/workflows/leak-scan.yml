@@ -14,12 +14,16 @@ on:
         description: pass or fail. Callers outside the self-test leave it at pass.
         type: string
         default: pass
+      runs_on:
+        description: 'The runs-on value of every job, as JSON: a string such as the default, or a list of labels for a self-hosted runner. A calling job cannot set runs-on of a reusable workflow, so the caller passes it here.'
+        type: string
+        default: '@@json:runner.image@@'
 permissions:
   contents: read
 jobs:
   scan:
     name: leak-scan
-    runs-on: @@runner.image@@
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: @@runner.timeoutMinutes@@
     steps:
       - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@

@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           bad="$(git ls-files -s -- ':(glob)scripts/*.sh' ':(glob)selftest/*.sh' | awk '$1 != "100755" { print $4 }')"
           [ -z "$bad" ] || { echo "::error::not executable (chmod +x, then git add): $bad"; exit 1; }
-      #@fetch yq
+      #@fetchhelper yq
       - name: Unit cases for the logic the workflows embed
         env:
           YQ: ${{ runner.temp }}/tools/yq/@@helpers.yq.bin@@

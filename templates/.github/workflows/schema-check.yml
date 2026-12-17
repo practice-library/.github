@@ -38,12 +38,16 @@ on:
         description: 'guards mode. A JSON file: {"examples": <dir or [dirs]>, "counter-examples": <dir or [dirs]>, "mutants": [{"pointer": "/...", "mutation": "delete" | "true"} or {"pointer": "/...", "set": <value>}, ...]}, directories relative to the file.'
         type: string
         default: ''
+      runs_on:
+        description: 'The runs-on value of every job, as JSON: a string such as the default, or a list of labels for a self-hosted runner. A calling job cannot set runs-on of a reusable workflow, so the caller passes it here.'
+        type: string
+        default: '@@json:runner.image@@'
 permissions:
   contents: read
 jobs:
   validate:
     name: schema-check
-    runs-on: @@runner.image@@
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: @@runner.timeoutMinutes@@
     steps:
       - uses: @@actions.checkout.repo@@@@@actions.checkout.sha@@ # @@actions.checkout.version@@
@@ -54,7 +58,7 @@ jobs:
         id: run
         shell: bash
         env:
-          JSONSCHEMA: ${{ runner.temp }}/tools/jsonschema/@@tools.jsonschema.bin@@
+          JSONSCHEMA: ${{ runner.temp }}/tools/jsonschema/${{ fromJSON('@@json:tools.jsonschema.archives@@')[format('{0}-{1}', runner.os, runner.arch)].bin }}
           SCHEMA: ${{ inputs.schema }}
           INSTANCES: ${{ inputs.instances }}
           FIXTURE: ${{ inputs._selftest-fixture }}
@@ -80,8 +84,10 @@ jobs:
           # schema can reference it without keeping a copy.
           printf '%s' "$NODE_SPEC" > "$RUNNER_TEMP/node-spec.json"
           resolve=(--resolve "$RUNNER_TEMP/node-spec.json")
-          mapfile -t paths < <(lines "$RESOLVE")
-          mapfile -t ids < <(lines "$RESOLVE_IDS")
+          # Read loops fill the arrays, since bash 3.2 (macOS) has no builtin for it; each array is declared first, so it is never unset.
+          paths=(); ids=()
+          while IFS= read -r line; do paths+=("$line"); done < <(lines "$RESOLVE")
+          while IFS= read -r line; do ids+=("$line"); done < <(lines "$RESOLVE_IDS")
           if [ "${#ids[@]}" -gt 0 ] && [ "${#ids[@]}" -ne "${#paths[@]}" ]; then
             echo "::error::resolve-ids lists ${#ids[@]} ids for ${#paths[@]} resolve paths"; finish 1
           fi
@@ -131,8 +137,9 @@ jobs:
                 done < <(jq -r "$dirs"' .["'"$key"'"] | dirs[]' "$gfile")
               done
               collect() { local d; while IFS= read -r d; do find "$gdir/$d" -type f -name '*.json' -print0; done < <(jq -r "$dirs"' .["'"$1"'"] | dirs[]' "$gfile") | sort -z; }
-              mapfile -d '' examples < <(collect examples)
-              mapfile -d '' counters < <(collect counter-examples)
+              examples=(); counters=()
+              while IFS= read -r -d '' line; do examples+=("$line"); done < <(collect examples)
+              while IFS= read -r -d '' line; do counters+=("$line"); done < <(collect counter-examples)
               [ "${#examples[@]}" -gt 0 ] && [ "${#counters[@]}" -gt 0 ] || { echo "::error::guards needs at least one example and one counter-example"; finish 1; }
               # judge <schema>: prints "red <file>" for the first example that fails or counter-example that
               # passes, "green" when none does, or "error <file>" when the validator cannot run.

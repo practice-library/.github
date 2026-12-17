@@ -51,12 +51,16 @@ on:
         description: size only. The label a maintainer adds to re-run the check after approving a larger pull request. Only a review approving the head authorizes.
         type: string
         default: @@guards.sizeLabel@@
+      runs_on:
+        description: 'The runs-on value of every job, as JSON: a string such as the default, or a list of labels for a self-hosted runner. A calling job cannot set runs-on of a reusable workflow, so the caller passes it here.'
+        type: string
+        default: '@@json:runner.image@@'
 permissions:
   contents: read
 jobs:
   guard:
     name: ${{ inputs.guard }}
-    runs-on: @@runner.image@@
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: @@runner.timeoutMinutes@@
     permissions:
       contents: read
