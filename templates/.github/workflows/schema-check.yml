@@ -39,7 +39,7 @@ on:
         type: string
         default: ''
       runs_on:
-        description: 'The runs-on value of every job, as JSON: a string such as the default, or a list of labels for a self-hosted runner. A calling job cannot set runs-on of a reusable workflow, so the caller passes it here.'
+        description: 'The runs-on value of every job, as JSON, so a string is quoted: the default is @@json:runner.image@@, a list of labels for a self-hosted runner is ["self-hosted", "label"]. A calling job cannot set runs-on of a reusable workflow, so the caller passes it here.'
         type: string
         default: '@@json:runner.image@@'
 permissions:
@@ -84,7 +84,7 @@ jobs:
           # schema can reference it without keeping a copy.
           printf '%s' "$NODE_SPEC" > "$RUNNER_TEMP/node-spec.json"
           resolve=(--resolve "$RUNNER_TEMP/node-spec.json")
-          # Read loops fill the arrays, since bash 3.2 (macOS) has no builtin for it; each array is declared first, so it is never unset.
+          # Read loops fill the arrays, since bash 3.2 (macOS) has no builtin for it. Each array is declared first so ${#a[@]} is 0 when empty; never expand an empty one as "${a[@]}" (bash 3.2 under set -u stops on it).
           paths=(); ids=()
           while IFS= read -r line; do paths+=("$line"); done < <(lines "$RESOLVE")
           while IFS= read -r line; do ids+=("$line"); done < <(lines "$RESOLVE_IDS")
