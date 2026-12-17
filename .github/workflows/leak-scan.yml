@@ -15,12 +15,16 @@ on:
         description: pass or fail. Callers outside the self-test leave it at pass.
         type: string
         default: pass
+      runs_on:
+        description: 'The runs-on value of every job, as JSON, so a string is quoted: the default is "ubuntu-24.04", a list of labels for a self-hosted runner is ["self-hosted", "label"]. A calling job cannot set runs-on of a reusable workflow, so the caller passes it here.'
+        type: string
+        default: '"ubuntu-24.04"'
 permissions:
   contents: read
 jobs:
   scan:
     name: leak-scan
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.runs_on) }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,8 +34,8 @@ jobs:
       - name: Fetch gitleaks 8.30.1, pinned by sha256
         shell: bash
         env:
-          TOOL_URL: https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-          TOOL_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          TOOL_URL: ${{ fromJSON('{"macOS-ARM64":{"url":"https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_arm64.tar.gz","sha256":"b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5","bin":"gitleaks"},"Linux-X64":{"url":"https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz","sha256":"551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb","bin":"gitleaks"}}')[format('{0}-{1}', runner.os, runner.arch)].url }}
+          TOOL_SHA256: ${{ fromJSON('{"macOS-ARM64":{"url":"https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_arm64.tar.gz","sha256":"b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5","bin":"gitleaks"},"Linux-X64":{"url":"https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz","sha256":"551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb","bin":"gitleaks"}}')[format('{0}-{1}', runner.os, runner.arch)].sha256 }}
           TOOL_ARCHIVE: tar.gz
         run: |
           set -euo pipefail
