@@ -10,6 +10,7 @@ Breaking change: a refresh report without `fetches` now fails the schema.
 - Enforcement changes: none in the checks; a refresh report without `fetches` no longer validates.
 - Permissions and downloads: none.
 - Consumer steps: a repository that pins the refresh-report schema repins to the v4.0.0 commit once released, and its report generator writes `fetches`; a report written before that, with no `fetches`, fails the repinned schema.
+- Consumer steps (consumer checks template, after v4.0.1): a repository rendering `templates/consumer/.github/workflows/checks.yml` pins `.github` at or after 0c0ef6f07761d35a8400df92b0e7310c9b3c3aec (#111), because the template passes `runs_on` to all 8 reusable calls and a released pin before that commit (v4.0.0, v4.0.1) rejects the input.
 
 ## v3.1.0
 
