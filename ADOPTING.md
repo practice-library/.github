@@ -20,6 +20,10 @@ A release whose entry lacks one of these is incomplete; report it.
 3. Open the pull request. The gate refuses any `uses:` of a practice-library workflow or action pinned to a branch, a tag, or a short or upper-case SHA, so a missed line fails with its file and line. It reads each workflow as YAML, so an anchor, an alias or a quoted key does not hide a reference. It follows a local `uses: ./path` into a composite action or a local reusable workflow, so a reference inside one is judged too. A workflow that does not parse, a `uses:` that is not a string, or a local path that leaves the repository or names nothing, fails the gate.
 4. Read the CHANGELOG entries between your old tag and the new one, and do their consumer steps.
 
+## Where your checks run
+
+The consumer checks template passes `runs_on: ${{ vars.CHECK_RUNS_ON || ... }}` to every reusable call. The repository variable `CHECK_RUNS_ON` holds JSON, not a bare label: `["self-hosted","easyly-check"]` for a self-hosted runner, or `"ubuntu-24.04"` (with its quotes) for the hosted one. Unset, it falls back to the hosted runner.
+
 ## Downloads and permissions
 
 The gate downloads yq (a pinned release from github.com, verified by its sha256) to read your workflows; the step prints the version, URL and sha256 it used. The workflows' own pins, versions and digests are in `policy/constants.json`. The permissions a caller's jobs must grant are in the README's example; a release that needs more says so under "Permissions and downloads".
