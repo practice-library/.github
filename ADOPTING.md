@@ -22,7 +22,7 @@ A release whose entry lacks one of these is incomplete; report it.
 
 ## Where your checks run
 
-The consumer checks template passes `runs_on: ${{ vars.CHECK_RUNS_ON || ... }}` to every reusable call. The repository variable `CHECK_RUNS_ON` holds JSON, not a bare label: `["self-hosted","easyly-check"]` for a self-hosted runner, or `"ubuntu-24.04"` (with its quotes) for the hosted one. Unset, it falls back to the hosted runner.
+The consumer checks template passes `runs_on: ${{ vars.CHECK_RUNS_ON || ... }}` to every reusable call. The repository variable `CHECK_RUNS_ON` holds JSON, not a bare label: `["self-hosted","check"]` for a self-hosted runner, or `"ubuntu-24.04"` (with its quotes) for the hosted one. Unset, it falls back to the hosted runner.
 
 ## Downloads and permissions
 

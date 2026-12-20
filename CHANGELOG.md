@@ -10,7 +10,7 @@ Additive. The consumer checks template passes `runs_on` to every reusable call.
 - Enforcement changes: none.
 - Permissions and downloads: none.
 - Consumer steps: a repository rendering `templates/consumer/.github/workflows/checks.yml` pins `.github` at or after 0c0ef6f07761d35a8400df92b0e7310c9b3c3aec (#111), because the template passes `runs_on` to all 8 reusable calls and a released pin before that commit (v4.0.0, v4.0.1) rejects the input. E16 source: the merge commit of .github#111, where the `runs_on` input first exists.
-- The repository variable `CHECK_RUNS_ON` holds JSON, not a bare label: `["self-hosted","easyly-check"]` for a self-hosted runner, or `"ubuntu-24.04"` (with its quotes) for the hosted one. An unset variable falls back to `"ubuntu-24.04"`.
+- The repository variable `CHECK_RUNS_ON` holds JSON, not a bare label: `["self-hosted","check"]` for a self-hosted runner, or `"ubuntu-24.04"` (with its quotes) for the hosted one. An unset variable falls back to `"ubuntu-24.04"`.
 
 ## v4.0.1
 
