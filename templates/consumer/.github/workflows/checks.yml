@@ -17,6 +17,7 @@ jobs:
   discover:
     uses: @@org.name@@/@@org.repo@@/.github/workflows/discover.yml@__PIN__ # __REF__
     with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
       check: schema-check
   schema-check:
     needs: [discover]
@@ -27,15 +28,19 @@ jobs:
     uses: @@org.name@@/@@org.repo@@/.github/workflows/schema-check.yml@__PIN__ # __REF__
     # Every key a check.json row may carry, generated from the checks row so none is dropped.
     with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
       #@gen with.schema-check
   leak-scan:
     uses: @@org.name@@/@@org.repo@@/.github/workflows/leak-scan.yml@__PIN__ # __REF__
+    with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
   denylist:
     permissions:
       contents: read
       pull-requests: read
     uses: @@org.name@@/@@org.repo@@/.github/workflows/@@guards.workflow@@@__PIN__ # __REF__
     with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
       guard: denylist
   removed-paths:
     permissions:
@@ -43,6 +48,7 @@ jobs:
       pull-requests: read
     uses: @@org.name@@/@@org.repo@@/.github/workflows/@@guards.workflow@@@__PIN__ # __REF__
     with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
       guard: removed-paths
   release-note:
     permissions:
@@ -50,6 +56,7 @@ jobs:
       pull-requests: read
     uses: @@org.name@@/@@org.repo@@/.github/workflows/@@guards.workflow@@@__PIN__ # __REF__
     with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
       guard: release-note
   schema-loosening:
     permissions:
@@ -57,10 +64,12 @@ jobs:
       pull-requests: read
     uses: @@org.name@@/@@org.repo@@/.github/workflows/@@guards.workflow@@@__PIN__ # __REF__
     with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
       guard: schema-loosening
   @@gate.callerJob@@:
     if: always()
     needs: [discover, schema-check, leak-scan, denylist, removed-paths, release-note, schema-loosening]
     uses: @@org.name@@/@@org.repo@@/.github/workflows/gate.yml@__PIN__ # __REF__
     with:
+      runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}
       needs: ${{ toJSON(needs) }}
