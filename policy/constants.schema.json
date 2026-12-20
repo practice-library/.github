@@ -81,7 +81,9 @@
         "archive",
         "bin",
         "findingExitCode",
-        "expectInput"
+        "expectInput",
+        "archives",
+        "checksums"
       ],
       "properties": {
         "version": {
@@ -112,6 +114,13 @@
         "expectInput": {
           "type": "string",
           "pattern": "^_?[a-z][a-z0-9-]*$"
+        },
+        "archives": {
+          "$ref": "#/$defs/archives"
+        },
+        "checksums": {
+          "type": "string",
+          "pattern": "^https://github\\.com/"
         }
       },
       "additionalProperties": false
@@ -123,7 +132,9 @@
         "url",
         "sha256",
         "archive",
-        "bin"
+        "bin",
+        "archives",
+        "checksums"
       ],
       "properties": {
         "version": {
@@ -145,9 +156,54 @@
         },
         "bin": {
           "$ref": "#/$defs/path"
+        },
+        "archives": {
+          "$ref": "#/$defs/archives"
+        },
+        "checksums": {
+          "type": "string",
+          "pattern": "^https://github\\.com/"
         }
       },
       "additionalProperties": false
+    },
+    "archive": {
+      "type": "object",
+      "required": [
+        "url",
+        "sha256",
+        "bin"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://github\\.com/"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bin": {
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "archives": {
+      "description": "The release archive per runner, keyed <runner.os>-<runner.arch> as GitHub names them. Each url is pinned by its sha256, and checksums is the release file that publishes it.",
+      "type": "object",
+      "required": [
+        "macOS-ARM64",
+        "Linux-X64"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "macOS-ARM64": {
+          "$ref": "#/$defs/archive"
+        },
+        "Linux-X64": {
+          "$ref": "#/$defs/archive"
+        }
+      }
     }
   },
   "properties": {

@@ -46,8 +46,8 @@ jobs:
       - name: Fetch yq 4.44.3, pinned by sha256
         shell: bash
         env:
-          TOOL_URL: https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64.tar.gz
-          TOOL_SHA256: a347ccde5e32c607670e15526e295c58a555a68cbb36d15cf18d24fd7af0e2fd
+          TOOL_URL: ${{ fromJSON('{"macOS-ARM64":{"url":"https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_darwin_arm64.tar.gz","sha256":"e53e12787e597e81f485a024d28e70dbe09e90e01ea08da060d8b0bc61f7fd38","bin":"yq_darwin_arm64"},"Linux-X64":{"url":"https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64.tar.gz","sha256":"a347ccde5e32c607670e15526e295c58a555a68cbb36d15cf18d24fd7af0e2fd","bin":"yq_linux_amd64"}}')[format('{0}-{1}', runner.os, runner.arch)].url }}
+          TOOL_SHA256: ${{ fromJSON('{"macOS-ARM64":{"url":"https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_darwin_arm64.tar.gz","sha256":"e53e12787e597e81f485a024d28e70dbe09e90e01ea08da060d8b0bc61f7fd38","bin":"yq_darwin_arm64"},"Linux-X64":{"url":"https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64.tar.gz","sha256":"a347ccde5e32c607670e15526e295c58a555a68cbb36d15cf18d24fd7af0e2fd","bin":"yq_linux_amd64"}}')[format('{0}-{1}', runner.os, runner.arch)].sha256 }}
           TOOL_ARCHIVE: tar.gz
         run: |
           set -euo pipefail

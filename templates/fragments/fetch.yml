@@ -1,8 +1,8 @@
 - name: Fetch @@toolname@@ @@tool.version@@, pinned by sha256
   shell: bash
   env:
-    TOOL_URL: @@tool.url@@
-    TOOL_SHA256: @@tool.sha256@@
+    TOOL_URL: ${{ fromJSON('@@json:tools.@@toolname@@.archives@@')[format('{0}-{1}', runner.os, runner.arch)].url }}
+    TOOL_SHA256: ${{ fromJSON('@@json:tools.@@toolname@@.archives@@')[format('{0}-{1}', runner.os, runner.arch)].sha256 }}
     TOOL_ARCHIVE: @@tool.archive@@
   run: |
     set -euo pipefail
