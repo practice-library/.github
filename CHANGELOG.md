@@ -2,6 +2,15 @@
 
 One line per change to the surface other repositories depend on. A rename or removal is breaking; an added optional input is not.
 
+## Unreleased
+
+Additive. The consumer checks template passes `runs_on` to every reusable call.
+
+- API changes: none in the reusable workflows; `templates/consumer/.github/workflows/checks.yml` passes `runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}` to all 8 calls.
+- Enforcement changes: none.
+- Permissions and downloads: none.
+- Consumer steps: a repository rendering `templates/consumer/.github/workflows/checks.yml` pins `.github` at or after 0c0ef6f07761d35a8400df92b0e7310c9b3c3aec (#111), because the template passes `runs_on` to all 8 reusable calls and a released pin before that commit (v4.0.0, v4.0.1) rejects the input. E16 source: the merge commit of .github#111, where the `runs_on` input first exists.
+
 ## v4.0.0
 
 Breaking change: a refresh report without `fetches` now fails the schema.
@@ -10,7 +19,6 @@ Breaking change: a refresh report without `fetches` now fails the schema.
 - Enforcement changes: none in the checks; a refresh report without `fetches` no longer validates.
 - Permissions and downloads: none.
 - Consumer steps: a repository that pins the refresh-report schema repins to the v4.0.0 commit once released, and its report generator writes `fetches`; a report written before that, with no `fetches`, fails the repinned schema.
-- Consumer steps (consumer checks template, after v4.0.1): a repository rendering `templates/consumer/.github/workflows/checks.yml` pins `.github` at or after 0c0ef6f07761d35a8400df92b0e7310c9b3c3aec (#111), because the template passes `runs_on` to all 8 reusable calls and a released pin before that commit (v4.0.0, v4.0.1) rejects the input. E16 source: the merge commit of .github#111, where the `runs_on` input first exists.
 
 ## v3.1.0
 
