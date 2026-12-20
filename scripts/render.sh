@@ -50,6 +50,18 @@ while IFS= read -r -d '' tpl; do
   fi
 done < <(find "$templates" -type f ! -path "$fragments/*" -print0 | sort -z)
 
+# The consumer checks template takes its runner from runner.image in every reusable call: one
+# '@@json:runner.image@@' per call, so a runner written into one call is a count mismatch.
+if [ "$mode" = "--check" ]; then
+  consumer="$templates/consumer/.github/workflows/checks.yml"
+  calls="$(grep -cF '/.github/workflows/' "$consumer")"
+  runners="$(grep -cF "'@@json:runner.image@@'" "$consumer")"
+  if [ "$runners" != "$calls" ]; then
+    echo "::error file=${consumer#"$root"/}::$runners of $calls reusable calls take runs_on from runner.image; none may hold a runner"
+    status=1
+  fi
+fi
+
 # A directory listed in render.renderedOnly may hold only rendered files.
 while IFS= read -r dir; do
   while IFS= read -r -d '' f; do
