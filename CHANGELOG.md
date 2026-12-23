@@ -7,7 +7,7 @@ One line per change to the surface other repositories depend on. A rename or rem
 Fix. On push, the `denylist` guard no longer judges the branch owner in the subject GitHub writes on a merge commit (`Merge pull request #n from owner/branch`), so a list that holds the owner's own account name does not turn every merge red.
 
 - API changes: none.
-- Enforcement changes: `denylist` on push only, and only that one word of a merge commit whose committer is GitHub. The branch, the title and every other line are judged as before, and so is everything on a pull request.
+- Enforcement changes: `denylist` on push only. On a merge commit whose committer is GitHub, the skip removes only the owner name from GitHub's merge subject; the rest of the subject (the pull request number and the branch) is judged, and so are the title and every other line. Everything on a pull request is judged as before.
 - Permissions and downloads: none.
 - Consumer steps: a repository whose list holds its owner's account name repins.
 

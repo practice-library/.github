@@ -4,12 +4,12 @@
   "mutants": [
     {
       "name": "merge-owner-judged",
-      "find": "    return m.group(1) if m else text\n",
+      "find": "    return m.group(1) + m.group(2) if m else text\n",
       "replace": "    return text\n"
     },
     {
       "name": "merge-subject-dropped-whole",
-      "find": "    return m.group(1) if m else text\n",
+      "find": "    return m.group(1) + m.group(2) if m else text\n",
       "replace": "    return \"\" if m else text\n"
     },
     {

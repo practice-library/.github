@@ -194,8 +194,9 @@ class GithubMergeSubject(RepoCase):
     """On push, the branch owner in the subject GitHub writes on a merge commit is not judged; all else is."""
 
     OWNED = "Merge pull request #1 from %s/notes" % TERM
+    NUMBER = "4111"  # a made-up pull request number, used as a denied entry
 
-    def judge(self, message, event="push", committer="GitHub", merge=True):
+    def judge(self, message, event="push", committer="GitHub", merge=True, denied=TERM):
         """The result line for a change whose head is a commit with this message."""
         self.write("a.txt", "a\n")
         mb = self.commit("base")
@@ -206,7 +207,7 @@ class GithubMergeSubject(RepoCase):
         cwd = os.getcwd()
         os.chdir(self.repo)
         try:
-            out = denylist.run({"DENY": deny(TERM), "MB": mb, "HEAD": head, "EVENT": event})
+            out = denylist.run({"DENY": deny(denied), "MB": mb, "HEAD": head, "EVENT": event})
         finally:
             os.chdir(cwd)
         return out.replace(head, "HEAD")
@@ -219,6 +220,8 @@ class GithubMergeSubject(RepoCase):
         cases = {
             "branch": {"message": "Merge pull request #1 from example/" + TERM},
             "branch after a slash": {"message": "Merge pull request #1 from example/a/" + TERM},
+            "pull request number": {"message": "Merge pull request #%s from example/notes" % self.NUMBER,
+                                    "denied": self.NUMBER},
             "title": {"message": clean + "\n\n" + TERM},
             "same wording on a later line": {"message": clean + "\n\n" + self.OWNED},
             "text after the subject": {"message": self.OWNED + " x"},
