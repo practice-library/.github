@@ -14,7 +14,9 @@ The term itself is never printed.
              of segments, and the first segment holds no wildcard. Each line an exemption lets through is
              printed with its glob (the first reportLimit, after the count).
   EVENT      the GitHub event; push leaves the author name of merge commits out (a merge made in the
-             browser is authored by whoever pressed merge). Its message and committer are judged.
+             browser is authored by whoever pressed merge), and the branch owner in the subject GitHub
+             writes on one ("Merge pull request #n from owner/branch"). The branch, the rest of the
+             message and the committer are judged.
   TEXT_FILE  rows "<where><TAB><text>"; when unset, the change MB..HEAD is collected from git.
 A text is cut into words of [a-z0-9]; each word, each two adjacent words, and those two written together
 are checked.
@@ -131,7 +133,8 @@ def run(env):
         if env.get("TEXT_FILE"):
             records = scan_records.read_rows(env["TEXT_FILE"])
         else:
-            records = scan_records.collect(env["MB"], env["HEAD"], skip_merge_authors=env.get("EVENT") == "push")
+            records = scan_records.collect(env["MB"], env["HEAD"], skip_merge_authors=env.get("EVENT") == "push",
+                                           skip_merge_owners=env.get("EVENT") == "push")
     except (git_objects.GitError, KeyError, OSError):
         return "invalid the change could not be read"
     try:
