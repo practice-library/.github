@@ -190,6 +190,51 @@ class RecordKind(RepoCase):
             os.chdir(cwd)
 
 
+class GithubMergeSubject(RepoCase):
+    """On push, the branch owner in the subject GitHub writes on a merge commit is not judged; all else is."""
+
+    OWNED = "Merge pull request #1 from %s/notes" % TERM
+
+    def judge(self, message, event="push", committer="GitHub", merge=True):
+        """The result line for a change whose head is a commit with this message."""
+        self.write("a.txt", "a\n")
+        mb = self.commit("base")
+        side = self.commit("side")
+        parents = ["-p", mb, "-p", side] if merge else ["-p", mb]
+        self.git("config", "user.name", committer)
+        head = self.git("commit-tree", "HEAD^{tree}", *parents, "-m", message)
+        cwd = os.getcwd()
+        os.chdir(self.repo)
+        try:
+            out = denylist.run({"DENY": deny(TERM), "MB": mb, "HEAD": head, "EVENT": event})
+        finally:
+            os.chdir(cwd)
+        return out.replace(head, "HEAD")
+
+    def test_the_owner_is_not_judged(self):
+        self.assertEqual(self.judge(self.OWNED + "\n\nAdd notes"), "ok no denied term in the change")
+
+    def test_everything_else_is_judged(self):
+        clean = "Merge pull request #1 from example/notes"
+        cases = {
+            "branch": {"message": "Merge pull request #1 from example/" + TERM},
+            "branch after a slash": {"message": "Merge pull request #1 from example/a/" + TERM},
+            "title": {"message": clean + "\n\n" + TERM},
+            "same wording on a later line": {"message": clean + "\n\n" + self.OWNED},
+            "text after the subject": {"message": self.OWNED + " x"},
+            "text before the subject": {"message": "x " + self.OWNED},
+            "no number": {"message": "Merge pull request # from %s/notes" % TERM},
+            "no branch": {"message": "Merge pull request #1 from %s/" % TERM},
+            "not a merge commit": {"message": self.OWNED, "merge": False},
+            "not made by GitHub": {"message": self.OWNED, "committer": "unit"},
+            "pull request event": {"message": self.OWNED, "event": "pull_request"},
+        }
+        for name, case in cases.items():
+            with self.subTest(name=name):
+                self.setUp()
+                self.assertEqual(self.judge(**case), "found 1 commit HEAD")
+
+
 class Launcher(unittest.TestCase):
     def test_launcher_runs_every_guard_isolated_and_prints_one_plain_line(self):
         launcher = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), config.get("tooling", "launcher"))

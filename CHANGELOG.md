@@ -4,6 +4,13 @@ One line per change to the surface other repositories depend on. A rename or rem
 
 ## Unreleased
 
+Fix. On push, the `denylist` guard no longer judges the branch owner in the subject GitHub writes on a merge commit (`Merge pull request #n from owner/branch`), so a list that holds the owner's own account name does not turn every merge red.
+
+- API changes: none.
+- Enforcement changes: `denylist` on push only, and only that one word of a merge commit whose committer is GitHub. The branch, the title and every other line are judged as before, and so is everything on a pull request.
+- Permissions and downloads: none.
+- Consumer steps: a repository whose list holds its owner's account name repins.
+
 Additive. The consumer checks template passes `runs_on` to every reusable call.
 
 - API changes: none in the reusable workflows; `templates/consumer/.github/workflows/checks.yml` passes `runs_on: ${{ vars.CHECK_RUNS_ON || '"ubuntu-24.04"' }}` to all 8 calls.

@@ -143,6 +143,11 @@
       "replace": "skip_merge_authors=False"
     },
     {
+      "name": "push-merge-owner-judged",
+      "find": "skip_merge_owners=env.get(\"EVENT\") == \"push\"",
+      "replace": "skip_merge_owners=False"
+    },
+    {
       "name": "text-file-ignored",
       "find": "if env.get(\"TEXT_FILE\"):",
       "replace": "if False:"

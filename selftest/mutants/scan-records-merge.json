@@ -1,0 +1,46 @@
+{
+  "target": "tooling/practice_ci/scan_records.py",
+  "tests": ["tooling.tests.test_git_guards"],
+  "mutants": [
+    {
+      "name": "merge-owner-judged",
+      "find": "    return m.group(1) if m else text\n",
+      "replace": "    return text\n"
+    },
+    {
+      "name": "merge-subject-dropped-whole",
+      "find": "    return m.group(1) if m else text\n",
+      "replace": "    return \"\" if m else text\n"
+    },
+    {
+      "name": "merge-owner-any-line",
+      "find": "if line != 1 or not commit.is_merge",
+      "replace": "if not commit.is_merge"
+    },
+    {
+      "name": "merge-owner-any-commit",
+      "find": "if line != 1 or not commit.is_merge or",
+      "replace": "if line != 1 or"
+    },
+    {
+      "name": "merge-owner-any-committer",
+      "find": " or commit.committer != GITHUB_COMMITTER:",
+      "replace": ":"
+    },
+    {
+      "name": "merge-owner-any-event",
+      "find": "if skip_merge_owners else text",
+      "replace": "if True else text"
+    },
+    {
+      "name": "merge-subject-prefix-match",
+      "find": "_GITHUB_MERGE_SUBJECT.fullmatch(text)",
+      "replace": "_GITHUB_MERGE_SUBJECT.match(text)"
+    },
+    {
+      "name": "merge-subject-found-anywhere",
+      "find": "_GITHUB_MERGE_SUBJECT.fullmatch(text)",
+      "replace": "_GITHUB_MERGE_SUBJECT.search(text)"
+    }
+  ]
+}

@@ -3,7 +3,8 @@ name: guard
 # Mechanical review checks, one per call: guard is one of denylist, removed-paths, release-note, schema-loosening, size.
 #   denylist          no denied term in the added lines, added paths, or commit messages and names;
 #                     the list (salted sha256 entries) is read from the base commit; no list fails;
-#                     on push, a merge commit's author name is not judged (whoever pressed merge);
+#                     on push, a merge commit's author name is not judged (whoever pressed merge), nor the
+#                     branch owner in the subject GitHub writes on it;
 #                     an exemptPaths entry the change adds or widens needs an approval of the exact head
 #   removed-paths     nothing outside the history files mentions a path the change removed
 #   release-note      a change under a watched path changes the changelog or says "Release: none"

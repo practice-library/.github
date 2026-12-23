@@ -125,6 +125,10 @@ scenario push-merge-term-in-line 1 push "$exempt" "Contributor" "Add notes" "Zeb
 # A merge commit pushed directly is judged by its message and committer.
 MERGE_MESSAGE="Merge notes from Zebracorn" scenario push-merge-term-in-message 1 push "$exempt" "Contributor" "Add notes" "Clean notes." "$maintainer"
 MERGE_COMMITTER="Zebracorn" scenario push-merge-denied-committer 1 push "$exempt" "Contributor" "Add notes" "Clean notes." "Contributor"
+# The branch owner in the subject GitHub writes is not judged on push; the branch and the title are.
+MERGE_MESSAGE="Merge pull request #1 from zebracorn/notes" scenario push-merge-owner-in-subject 0 push "$plain" "Contributor" "Add notes" "Clean notes." "Contributor"
+MERGE_MESSAGE="Merge pull request #1 from example/zebracorn" scenario push-merge-term-in-branch 1 push "$plain" "Contributor" "Add notes" "Clean notes." "Contributor"
+MERGE_MESSAGE="Merge pull request #1 from zebracorn/notes"$'\n\n'"Zebracorn title" scenario push-merge-term-in-title 1 push "$plain" "Contributor" "Add notes" "Clean notes." "Contributor"
 # The list is read from the base commit: a change cannot exempt its own author.
 HEAD_LIST="$exempt" scenario head-adds-own-exemption 1 pull_request "$plain" "$maintainer" "Add notes" "Clean notes." ""
 HEAD_LIST="$exempt" scenario head-adds-own-exemption-push 1 push "$plain" "$maintainer" "Add notes" "Clean notes." ""
