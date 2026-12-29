@@ -1,1 +1,1 @@
-commit 0000000000000000000000000000000000000000	vendors/zebracorn/graph/nodes/b.json
+issue body	vendors/zebracorn/graph/nodes/b.json

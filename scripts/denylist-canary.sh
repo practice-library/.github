@@ -153,6 +153,7 @@ named="{\"salt\":\"$salt\",\"sha256\":[\"$term\"],\"exemptPaths\":[{\"glob\":\"d
 wild="{\"salt\":\"$salt\",\"sha256\":[\"$term\"],\"exemptPaths\":[{\"glob\":\"docs/zebracorn/*\"}]}"
 FILE=docs/zebracorn/a.md scenario exempt-path-named 0 pull_request "$named" "Contributor" "Add notes" "Zebracorn quoted." ""
 FILE=docs/zebracorn/b.md scenario exempt-path-not-named 1 pull_request "$named" "Contributor" "Add notes" "Clean." ""
+FILE=docs/zebracorn/a.md scenario exempt-path-in-message 1 pull_request "$named" "Contributor" "Add docs/zebracorn/a.md" "Clean." ""
 FILE=docs/zebracorn/a.md scenario exempt-path-wildcard 1 pull_request "$wild" "Contributor" "Add notes" "Clean." ""
 MOVE_FROM=docs/a.md FILE=docs/zebracorn/a.md scenario exempt-path-renamed-in 0 pull_request "$named" "Contributor" "Move notes" "Clean." ""
 MOVE_FROM=docs/zebracorn/a.md FILE=docs/zebracorn/b.md scenario exempt-path-renamed-out 1 pull_request "$named" "Contributor" "Move notes" "Clean." ""
