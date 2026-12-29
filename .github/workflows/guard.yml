@@ -5,6 +5,8 @@ name: guard
 #                     the list (salted sha256 entries) is read from the base commit; no list fails;
 #                     on push, a merge commit's author name is not judged (whoever pressed merge), nor the
 #                     branch owner in the subject GitHub writes on it;
+#                     an exemptPaths entry lets listed terms through in the added lines of the files it names and,
+#                     when it has no wildcard, in an added path that is exactly the entry;
 #                     an exemptPaths entry the change adds or widens needs an approval of the exact head
 #   removed-paths     nothing outside the history files mentions a path the change removed
 #   release-note      a change under a watched path changes the changelog or says "Release: none"

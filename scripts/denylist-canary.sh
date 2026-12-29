@@ -148,6 +148,16 @@ FILE=vendors/acme/graph/nodes/a.json scenario exempt-term-in-message 1 pull_requ
 # A file moved out of the tree is read whole at its new path, so the quoted term is found there.
 MOVE_FROM=vendors/acme/graph/nodes/a.json FILE=docs/a.md scenario exempt-renamed-out 1 pull_request "$tree" "Contributor" "Move a node" "Zebracorn quoted." ""
 MOVE_FROM=vendors/acme/graph/nodes/a.json FILE=vendors/beta/graph/nodes/a.json scenario exempt-renamed-within 0 pull_request "$tree" "Contributor" "Move a node" "Zebracorn quoted." ""
+# An entry with no wildcard also covers the added path it names, and only that path; a wildcard covers no path.
+named="{\"salt\":\"$salt\",\"sha256\":[\"$term\"],\"exemptPaths\":[{\"glob\":\"docs/zebracorn/a.md\"}]}"
+wild="{\"salt\":\"$salt\",\"sha256\":[\"$term\"],\"exemptPaths\":[{\"glob\":\"docs/zebracorn/*\"}]}"
+FILE=docs/zebracorn/a.md scenario exempt-path-named 0 pull_request "$named" "Contributor" "Add notes" "Zebracorn quoted." ""
+FILE=docs/zebracorn/b.md scenario exempt-path-not-named 1 pull_request "$named" "Contributor" "Add notes" "Clean." ""
+FILE=docs/zebracorn/a.md scenario exempt-path-wildcard 1 pull_request "$wild" "Contributor" "Add notes" "Clean." ""
+MOVE_FROM=docs/a.md FILE=docs/zebracorn/a.md scenario exempt-path-renamed-in 0 pull_request "$named" "Contributor" "Move notes" "Clean." ""
+MOVE_FROM=docs/zebracorn/a.md FILE=docs/zebracorn/b.md scenario exempt-path-renamed-out 1 pull_request "$named" "Contributor" "Move notes" "Clean." ""
+HEAD_LIST="$named" NUMBER=1 APPROVAL="ok approved by maintainer at head" FILE=docs/zebracorn/a.md scenario exempt-path-added-by-change 1 pull_request "$plain" "Contributor" "Add notes" "Clean." ""
+HEAD_LIST="{\"salt\":\"$salt\",\"sha256\":[\"$term\"],\"exemptPaths\":[{\"glob\":\"docs/a.md\"}]}" NUMBER=1 scenario exempt-path-entry-no-approval 1 pull_request "$plain" "Contributor" "Add an exemption" "Clean." ""
 # A carriage return inside a line cannot forge a row that names the exempt tree.
 FILE=docs/a.md scenario exempt-cr-forged-row 1 pull_request "$tree" "Contributor" "Add notes" "$(printf 'Harmless.\rvendors/acme/graph/nodes/a.json:1\tZebracorn here.')" ""
 # An exemption never applies to the change that adds it: not to a list on the base, nor to a first list.

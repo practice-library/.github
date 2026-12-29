@@ -4,6 +4,13 @@ One line per change to the surface other repositories depend on. A rename or rem
 
 ## Unreleased
 
+Additive. In the `denylist` guard, an `exemptPaths` entry with no wildcard also covers an added path that is exactly the entry.
+
+- API changes: none; the format of the denylist file is unchanged.
+- Enforcement changes: an added path that equals an entry with no wildcard is not found for the hashes in that entry's `terms`, or for any entry when `terms` is left out. Before, no exemption covered a path. An entry with `*`, `?` or `**` still covers added lines only, and commit messages and names are never exempt. Adding or widening an entry needs the same approval of the exact head as before. The report names the entry by its number, not its path, because that path holds the term.
+- Permissions and downloads: none.
+- Consumer steps: a repository that needs a path exempted repins, then adds the exact path. After the repin, every entry with no wildcard that a list already holds covers its path too, so read those entries before repinning.
+
 Fix. On push, the `denylist` guard no longer judges the branch owner in the subject GitHub writes on a merge commit (`Merge pull request #n from owner/branch`), so a list that holds the owner's own account name does not turn every merge red.
 
 - API changes: none.

@@ -39,12 +39,12 @@
     },
     {
       "name": "exempt-terms-any",
-      "find": "(t is None or hit <= t)",
-      "replace": "(t is None or bool(hit & t))"
+      "find": "if not (t is None or hit <= t):",
+      "replace": "if not (t is None or hit & t):"
     },
     {
       "name": "exempt-leading-wildcard-allowed",
-      "find": "assert not re.search(r\"[*?]\", segs[0]) and",
+      "find": "assert not _WILDCARD.search(segs[0]) and",
       "replace": "assert"
     },
     {
@@ -69,8 +69,8 @@
     },
     {
       "name": "exempt-unmatched-dropped",
-      "find": "            else:\n                found.append(where)\n        else:",
-      "replace": "            else:\n                pass\n        else:"
+      "find": "            found.append(where)\n        else:",
+      "replace": "            pass\n        else:"
     },
     {
       "name": "exempt-dot-wildcard",
@@ -99,13 +99,53 @@
     },
     {
       "name": "exempt-other-rows",
-      "find": "        else:\n            found.append(where)\n    note = \"\"",
-      "replace": "        else:\n            pass\n    note = \"\""
+      "find": "    return None\n\n\nclass Invalid",
+      "replace": "    return None if rec.kind in (LINE, PATH) else \"exempt\"\n\n\nclass Invalid"
     },
     {
       "name": "exempt-prefix-match",
       "find": "rx.fullmatch(rec.path)",
       "replace": "rx.match(rec.path)"
+    },
+    {
+      "name": "exempt-path-never-covered",
+      "find": "rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload",
+      "replace": "False"
+    },
+    {
+      "name": "exempt-path-any-covered",
+      "find": "rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload",
+      "replace": "rec.kind == PATH"
+    },
+    {
+      "name": "exempt-path-wildcard-covers",
+      "find": "rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload",
+      "replace": "rec.kind == PATH and rx.fullmatch(rec.payload)"
+    },
+    {
+      "name": "exempt-path-wildcard-literal",
+      "find": "rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload",
+      "replace": "rec.kind == PATH and g == rec.payload"
+    },
+    {
+      "name": "exempt-path-prefix",
+      "find": "rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload",
+      "replace": "rec.kind == PATH and not _WILDCARD.search(g) and rec.payload.startswith(g)"
+    },
+    {
+      "name": "exempt-path-case-folded",
+      "find": "rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload",
+      "replace": "rec.kind == PATH and not _WILDCARD.search(g) and g.lower() == rec.payload.lower()"
+    },
+    {
+      "name": "exempt-path-any-kind",
+      "find": "rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload",
+      "replace": "not _WILDCARD.search(g) and g == rec.payload"
+    },
+    {
+      "name": "exempt-path-term-printed",
+      "find": "return \"exemptPaths entry %d\" % n",
+      "replace": "return g"
     },
     {
       "name": "hashes-not-digests",
