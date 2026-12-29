@@ -1,0 +1,13 @@
+added path 1	wild/zebracorn.md
+added path 2	star/zebracorn*.md
+added path 3	mark/zebracorn?.md
+added path 4	notes/Zebracorn.md
+added path 5	notes/zebracorn.md.bak
+added path 6	a/notes/zebracorn.md
+added path 7	bare/zebracorn.md
+added path 8	part/zebracorn-quokkaline.md
+added path 9	notes/zebracorn.md/a.md
+issue body	notes/zebracorn.md
+commit cccccccccccccccccccccccccccccccccccccccc	notes/zebracorn.md
+author cccccccccccccccccccccccccccccccccccccccc	notes/zebracorn.md
+committer cccccccccccccccccccccccccccccccccccccccc	notes/zebracorn.md

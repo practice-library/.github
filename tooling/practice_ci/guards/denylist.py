@@ -9,13 +9,13 @@ The term itself is never printed.
              Messages, added lines and added paths are judged whatever the name.
              The optional exemptPaths is a list of {"glob": <path glob>, "terms": [<hex>, ...]}: an added
              line of a file whose path matches a glob is not found for the sha256 entries in terms, or
-             for any entry when terms is absent. An entry with no wildcard also covers, for the same terms,
-             an added path that is exactly its glob; an entry with a wildcard covers added lines only.
-             Messages and names are never exempt. A glob is relative to the root: * and ? stay inside one
-             path segment, a segment that is exactly ** spans any number of segments, and the first segment
-             holds no wildcard. Each line an exemption lets through is printed with its glob, and each path
-             with the number of its entry, since that path holds the term (the first reportLimit, after the
-             count).
+             for any entry when terms is absent. An added path is let through only by an entry whose glob
+             holds no * and no ?, equals the whole path, and lists in terms every entry the path hits; an
+             entry without terms covers no path. Messages, names and text rows are never exempt. A glob is
+             relative to the root: * and ? stay inside one path segment, a segment that is exactly ** spans
+             any number of segments, and the first segment holds no wildcard. Each line an exemption lets
+             through is printed with its glob, and each path as "added path <n>" alone, because the glob
+             would print the term (the first reportLimit, after the count).
   EVENT      the GitHub event; push leaves the author name of merge commits out (a merge made in the
              browser is authored by whoever pressed merge), and the branch owner in the subject GitHub
              writes on one ("Merge pull request #n from owner/branch"). The branch, the rest of the
@@ -33,23 +33,10 @@ from practice_ci.scan_records import NAME_KINDS, LINE, PATH
 
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 _GLOB = re.compile(r"[A-Za-z0-9._*?-]+(/[A-Za-z0-9._*?-]+)*")
-_WILDCARD = re.compile(r"[*?]")
 _INVALID_LIST = ('invalid the denylist must be {"salt": text, "sha256": [64 lower-case hex, ...], '
                  '"allowAuthorNames": [64 lower-case hex, ...]}')
 _INVALID_EXEMPT = ('invalid exemptPaths must be [{"glob": path glob whose first segment has no wildcard, '
                    '"terms": [hex, ...]}]')
-
-
-def _covering(rec, hit, exempt):
-    """How the report names the first exemptPaths entry that lets this record through, or None."""
-    for n, (g, rx, t) in enumerate(exempt, 1):
-        if not (t is None or hit <= t):
-            continue
-        if rec.kind == LINE and rx.fullmatch(rec.path):
-            return g
-        if rec.kind == PATH and not _WILDCARD.search(g) and g == rec.payload:
-            return "exemptPaths entry %d" % n
-    return None
 
 
 class Invalid(Exception):
@@ -91,7 +78,7 @@ def parse_deny(text):
             g = r["glob"]
             assert isinstance(g, str) and _GLOB.fullmatch(g)
             segs = g.split("/")
-            assert not _WILDCARD.search(segs[0]) and ".." not in segs and "." not in segs
+            assert not re.search(r"[*?]", segs[0]) and ".." not in segs and "." not in segs
             assert all(s == "**" or "**" not in s for s in segs)
             t = r.get("terms")
             assert t is None or (t and _all_digests(t))
@@ -123,11 +110,18 @@ def judge(records, salt, hashes, allow, exempt):
         if not hit:
             continue
         where = rec.where()
-        by = _covering(rec, hit, exempt)
-        if by is None:
-            found.append(where)
+        if rec.kind == LINE:
+            for g, rx, t in exempt:
+                if rx.fullmatch(rec.path) and (t is None or hit <= t):
+                    let_through.append("%s (%s)" % (where, g))
+                    break
+            else:
+                found.append(where)
+        elif rec.kind == PATH and any(not re.search(r"[*?]", g) and g == rec.payload and t is not None and hit <= t
+                                      for g, _, t in exempt):
+            let_through.append(where)
         else:
-            let_through.append("%s (%s)" % (where, by))
+            found.append(where)
     note = ""
     if let_through:
         note = "; exempt %d: %s" % (len(let_through), ", ".join(let_through[:limit]))
