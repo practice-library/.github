@@ -69,8 +69,8 @@
     },
     {
       "name": "exempt-unmatched-dropped",
-      "find": "            else:\n                found.append(where)\n        else:",
-      "replace": "            else:\n                pass\n        else:"
+      "find": "            else:\n                found.append(where)\n        elif",
+      "replace": "            else:\n                pass\n        elif"
     },
     {
       "name": "exempt-dot-wildcard",
@@ -106,6 +106,16 @@
       "name": "exempt-prefix-match",
       "find": "rx.fullmatch(rec.path)",
       "replace": "rx.match(rec.path)"
+    },
+    {
+      "name": "exempt-path-never",
+      "find": "rec.kind == PATH and any(",
+      "replace": "False and any("
+    },
+    {
+      "name": "exempt-path-wildcard",
+      "find": "not re.search(r\"[*?]\", g) and g == rec.payload",
+      "replace": "_glob_re(g).fullmatch(rec.payload)"
     },
     {
       "name": "hashes-not-digests",

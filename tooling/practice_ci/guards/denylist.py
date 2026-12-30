@@ -9,10 +9,13 @@ The term itself is never printed.
              Messages, added lines and added paths are judged whatever the name.
              The optional exemptPaths is a list of {"glob": <path glob>, "terms": [<hex>, ...]}: an added
              line of a file whose path matches a glob is not found for the sha256 entries in terms, or
-             for any entry when terms is absent. It applies to added lines only. A glob is relative to
-             the root: * and ? stay inside one path segment, a segment that is exactly ** spans any number
-             of segments, and the first segment holds no wildcard. Each line an exemption lets through is
-             printed with its glob (the first reportLimit, after the count).
+             for any entry when terms is absent. An added path is let through only by an entry whose glob
+             holds no * and no ?, equals the whole path, and lists in terms every entry the path hits; an
+             entry without terms covers no path. Messages, names and text rows are never exempt. A glob is
+             relative to the root: * and ? stay inside one path segment, a segment that is exactly ** spans
+             any number of segments, and the first segment holds no wildcard. Each line an exemption lets
+             through is printed with its glob, and each path as "added path <n>" alone, because the glob
+             would print the term (the first reportLimit, after the count).
   EVENT      the GitHub event; push leaves the author name of merge commits out (a merge made in the
              browser is authored by whoever pressed merge), and the branch owner in the subject GitHub
              writes on one ("Merge pull request #n from owner/branch"). The branch, the rest of the
@@ -26,7 +29,7 @@ import json
 import re
 
 from practice_ci import config, git_objects, scan_records
-from practice_ci.scan_records import NAME_KINDS, LINE
+from practice_ci.scan_records import NAME_KINDS, LINE, PATH
 
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 _GLOB = re.compile(r"[A-Za-z0-9._*?-]+(/[A-Za-z0-9._*?-]+)*")
@@ -114,6 +117,9 @@ def judge(records, salt, hashes, allow, exempt):
                     break
             else:
                 found.append(where)
+        elif rec.kind == PATH and any(not re.search(r"[*?]", g) and g == rec.payload and t is not None and hit <= t
+                                      for g, _, t in exempt):
+            let_through.append(where)
         else:
             found.append(where)
     note = ""
